@@ -1,11 +1,11 @@
 # Execution Plan — Consumer Health Bench
 
 ## Phase 1: Infrastructure & Paywall (Day 1)
-- [ ] Create Cloudflare KV namespace `LICENSES_KV` and update `worker/wrangler.toml`.
-- [ ] Set Worker secrets: `STRIPE_SECRET_KEY` and `HMAC_SECRET`.
-- [ ] Deploy `worker/license-gate.js` via `wrangler deploy`.
-- [ ] Create 2 Stripe Payment Links ($29 Pro Lifetime, $9.99 Single Bill Audit) with redirect URL `https://<your-domain>.pages.dev/?session_id={CHECKOUT_SESSION_ID}`.
-- [ ] Paste live Worker URL and Stripe links into `index.html`.
+- [x] Create Cloudflare KV namespace `LICENSES_KV` and update `worker/wrangler.toml`.
+- [x] Set Worker secrets: `STRIPE_SECRET_KEY` and `HMAC_SECRET`.
+- [x] Deploy `worker/license-gate.js` via `wrangler deploy`.
+- [x] Create 2 Stripe Payment Links ($29 Pro Lifetime, $9.99 Single Bill Audit) with redirect URL `https://<your-domain>.pages.dev/?session_id={CHECKOUT_SESSION_ID}`.
+- [x] Paste live Worker URL and Stripe links into `index.html`.
 
 ## Phase 2: Antigravity QA & Privacy Audit (Day 2)
 - [x] Run `/audit-conversion-and-privacy` in Antigravity Browser Agent.

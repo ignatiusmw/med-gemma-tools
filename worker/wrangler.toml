@@ -3,8 +3,9 @@ main = "license-gate.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-ALLOWED_ORIGIN = "*"
+ALLOWED_ORIGIN = "https://consumer-health-bench.pages.dev"
+PRO_MIN_AMOUNT_CENTS = "2900"
 
 [[kv_namespaces]]
 binding = "LICENSES_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "05429331f0a44a6dad93124d803b3b6a"
