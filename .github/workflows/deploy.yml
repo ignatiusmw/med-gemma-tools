@@ -42,7 +42,30 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          npx wrangler@4.171.1 pages deploy . \
+          # wrangler pages deploy does not honor .assetsignore (only _headers,
+          # _redirects, functions, node_modules, and .git). Stage the public
+          # site into a temp directory and upload that.
+          stage="${RUNNER_TEMP}/pages-site"
+          mkdir -p "$stage"
+          tar -C "$GITHUB_WORKSPACE" \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./.antigravity' \
+            --exclude='./worker' \
+            --exclude='./docs' \
+            --exclude='./.assetsignore' \
+            --exclude='./*.md' \
+            --exclude='./*/*.md' \
+            --exclude='./*/*/*.md' \
+            -cf - . | tar -C "$stage" -xf -
+          if [ -e "$stage/worker" ] || [ -e "$stage/.github" ] || [ -e "$stage/.antigravity" ] || [ -e "$stage/docs" ] || ls "$stage"/*.md >/dev/null 2>&1; then
+            echo "Staged site still contains excluded files:"
+            find "$stage" -type f | sort
+            exit 1
+          fi
+          echo "Staged files:"
+          find "$stage" -type f | sort
+          npx wrangler@4.171.1 pages deploy "$stage" \
             --project-name consumer-health-bench \
             --branch main \
             --commit-hash "$GITHUB_SHA"
