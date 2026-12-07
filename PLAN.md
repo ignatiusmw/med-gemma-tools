@@ -8,10 +8,10 @@
 - [ ] Paste live Worker URL and Stripe links into `index.html`.
 
 ## Phase 2: Antigravity QA & Privacy Audit (Day 2)
-- [ ] Run `/audit-conversion-and-privacy` in Antigravity Browser Agent.
-- [ ] Verify 0 outbound PHI requests across all 6 submodules.
-- [ ] Verify `?pro_token=true` and `?session_id=fake` cannot bypass the paywall.
-- [ ] Verify `@media print` layouts for Dispute Letter, Clinician Brief, and Med Schedule.
+- [x] Run `/audit-conversion-and-privacy` in Antigravity Browser Agent.
+- [x] Verify 0 outbound PHI requests across all 6 submodules.
+- [x] Verify `?pro_token=true` and `?session_id=fake` cannot bypass the paywall.
+- [x] Verify `@media print` layouts for Dispute Letter, Clinician Brief, and Med Schedule.
 
 ## Phase 3: Zero-Cost Launch & Distribution (Days 3–7)
 - [ ] Connect `ignatiusmw/med-gemma-tools` to Cloudflare Pages (no build command, output `/`).
