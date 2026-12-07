@@ -256,24 +256,148 @@
     }
 
     /* ------------------------------------------------------------
-       Workbench Shell, Restore Drawer & License Status
+       Band 2: Interactive Guided Playbook (#how-it-works)
+       ------------------------------------------------------------ */
+    .how-band,
+    .workbench-shell,
+    .privacy-band {
+      scroll-margin-top: 68px;
+    }
+
+    .how-band {
+      width: 100%;
+      background: #e7ece5;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 68px 24px;
+    }
+
+    .how-inner {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+      gap: 48px;
+      align-items: start;
+    }
+
+    .how-narrative {
+      position: sticky;
+      top: 96px;
+    }
+
+    .how-narrative h2 {
+      font-family: var(--font-display);
+      font-size: var(--text-heading);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      color: var(--ink);
+      margin: 0 0 14px;
+    }
+
+    .how-narrative p {
+      font-size: var(--text-body);
+      line-height: 1.65;
+      color: var(--muted);
+      max-width: 44ch;
+      margin: 0;
+    }
+
+    .scenario-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid #c3cec5;
+    }
+
+    .scenario-row {
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid #c3cec5;
+      padding: 20px 10px 20px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: var(--text-body);
+      transition: background-color 180ms var(--ease), transform 180ms var(--ease), padding-left 180ms var(--ease);
+    }
+
+    .scenario-row:hover {
+      background: rgba(250, 251, 248, 0.65);
+      padding-left: 12px;
+    }
+
+    .scenario-row:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      background: rgba(250, 251, 248, 0.78);
+    }
+
+    .scenario-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .scenario-title {
+      font-size: var(--text-body);
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .scenario-benefit {
+      font-size: var(--text-sm);
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 58ch;
+    }
+
+    .scenario-arrow {
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--accent);
+      flex-shrink: 0;
+      transition: transform 180ms var(--ease);
+    }
+
+    .scenario-row:hover .scenario-arrow,
+    .scenario-row:focus-visible .scenario-arrow {
+      transform: translate3d(5px, 0, 0);
+    }
+
+    /* ------------------------------------------------------------
+       Band 3: Full-Bleed Architectural Workbench Stage (#workbench)
        ------------------------------------------------------------ */
     .workbench-shell {
       position: relative;
       z-index: 5;
-      max-width: var(--container-max);
-      margin: -34px auto 0;
-      padding: 0 24px 56px;
+      width: 100%;
+      background: var(--paper);
+      padding: 44px 24px 64px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .workbench-inner {
+      max-width: 1200px;
+      margin: 0 auto;
     }
 
     .restore-panel {
       display: none;
-      background: var(--paper);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+      background: var(--paper-2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
       padding: 16px 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 14px 32px rgba(11, 21, 18, 0.08);
+      margin-bottom: 18px;
     }
 
     .restore-panel.open {
@@ -330,11 +454,10 @@
       align-items: center;
       gap: 4px;
       background: var(--forest-ink);
-      border: 1px solid rgba(244, 246, 242, 0.14);
-      border-radius: var(--radius);
+      border: none;
+      border-bottom: 1px solid rgba(244, 246, 242, 0.14);
       padding: 6px;
-      margin-bottom: 16px;
-      box-shadow: 0 18px 40px rgba(11, 21, 18, 0.18);
+      margin: 0;
       overflow-x: auto;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
@@ -351,7 +474,7 @@
       left: 0;
       width: 0;
       background: var(--paper);
-      border-radius: 8px;
+      border-radius: 6px;
       pointer-events: none;
       z-index: 1;
       transition: transform 220ms var(--ease), width 220ms var(--ease);
@@ -370,7 +493,7 @@
       font-weight: 500;
       line-height: 1.3;
       padding: 10px 14px;
-      border-radius: 8px;
+      border-radius: 6px;
       cursor: pointer;
       white-space: nowrap;
       text-align: center;
@@ -392,14 +515,13 @@
     }
 
     /* ------------------------------------------------------------
-       Unified Workbench Frame: Cross-Fading Atmospheric Stage + Cotton Sheet
+       Unified Workbench Frame: Rail + Cross-Fading Atmospheric Stage + Sheet
        ------------------------------------------------------------ */
     .workbench-frame {
       background: var(--paper);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: var(--radius-sm);
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(11, 21, 18, 0.08);
     }
 
     .stage-banner {
@@ -423,7 +545,7 @@
       object-fit: cover;
       object-position: center;
       opacity: 0;
-      transition: opacity 260ms var(--ease);
+      transition: opacity 240ms var(--ease);
       pointer-events: none;
       user-select: none;
     }
@@ -1202,6 +1324,175 @@
     }
 
     /* ------------------------------------------------------------
+       Module Agency Controls (Hairline Accordions, Scenario Bar, Callouts)
+       ------------------------------------------------------------ */
+    .howto-disclosure {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin: 0 0 18px;
+      padding: 0;
+      background: transparent;
+    }
+
+    .howto-disclosure summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 2px;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+
+    .howto-disclosure summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .howto-disclosure summary::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-right: 1.75px solid var(--accent);
+      border-bottom: 1.75px solid var(--accent);
+      transform: rotate(-45deg);
+      transition: transform 180ms var(--ease);
+      flex-shrink: 0;
+      margin-right: 4px;
+    }
+
+    .howto-disclosure[open] summary::after {
+      transform: rotate(45deg);
+    }
+
+    .howto-disclosure summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .howto-disclosure ol,
+    .howto-disclosure ul {
+      margin: 0;
+      padding: 2px 0 16px 20px;
+      font-size: var(--text-body);
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 65ch;
+    }
+
+    .howto-disclosure li + li {
+      margin-top: 6px;
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 18px;
+      padding: 10px 0 12px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: var(--text-sm);
+      color: var(--muted);
+    }
+
+    .preset-link {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid transparent;
+      padding: 4px 0;
+      font-family: var(--font-ui);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 180ms var(--ease), border-color 180ms var(--ease);
+    }
+
+    .preset-link:hover,
+    .preset-link.is-active {
+      color: var(--ink);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .preset-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .pro-inline-note {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 12px 16px;
+      margin-top: 16px;
+      background: var(--pro-soft);
+      border: none;
+      border-left: 3px solid var(--pro);
+      border-radius: 0;
+      font-size: var(--text-sm);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .pro-inline-note a,
+    .pro-inline-note button {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-family: var(--font-ui);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--pro);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+
+    .pro-inline-note a:hover,
+    .pro-inline-note button:hover {
+      color: var(--pro-hover);
+    }
+
+    .agency-callout {
+      padding: 14px 16px;
+      margin: 16px 0;
+      background: var(--accent-soft);
+      border: none;
+      border-left: 3px solid var(--accent);
+      border-radius: 0;
+      font-size: var(--text-body);
+      color: var(--ink);
+      line-height: 1.55;
+      max-width: 65ch;
+    }
+
+    .agency-callout p {
+      color: var(--ink);
+      font-size: var(--text-body);
+      margin: 0;
+    }
+
+    /* Enforce zero outer box borders across module instruments (hairline-only) */
+    #workbench #submodule-root :is(.slider-card, .slider-field, .gauge-item, .gauge-card, .timeline-col, .spot-scale-box, .savings-hero, .letter-preview-wrap, .trend-chart-wrap) {
+      border: none;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+      background: var(--paper-2);
+      box-shadow: none;
+    }
+
+    /* ------------------------------------------------------------
        Output Panels, Paywall Banners, History & Disclaimers
        ------------------------------------------------------------ */
     .output-section {
@@ -1222,8 +1513,10 @@
     .output,
     pre.output {
       background: var(--paper-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
+      border: none;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
       padding: 16px 18px;
       white-space: pre-wrap;
       word-break: break-word;
@@ -1290,94 +1583,213 @@
     }
 
     /* ------------------------------------------------------------
-       Quiet Editorial Privacy Pledge Section & Footer
+       Band 4: Full-Bleed Dark-Cedar Privacy & Agency Ledger (#privacy)
        ------------------------------------------------------------ */
     .privacy-band {
+      position: relative;
+      width: 100%;
+      background: #0d1814;
+      color: var(--forest-text);
+      overflow: hidden;
+    }
+
+    .privacy-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 78% center;
+      opacity: 0.62;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .privacy-band::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(96deg, rgba(13, 24, 20, 0.96) 0%, rgba(13, 24, 20, 0.88) 48%, rgba(13, 24, 20, 0.44) 84%, rgba(13, 24, 20, 0.28) 100%),
+        linear-gradient(180deg, rgba(13, 24, 20, 0.54) 0%, rgba(13, 24, 20, 0.38) 50%, rgba(13, 24, 20, 0.82) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .privacy-inner {
+      position: relative;
+      z-index: 2;
       max-width: var(--container-max);
       margin: 0 auto;
-      padding: 20px 24px 56px;
+      padding: 72px 24px 48px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+      gap: 48px;
+      align-items: start;
     }
 
-    .privacy-header {
-      margin-bottom: 18px;
-    }
-
-    .privacy-header h2 {
+    .privacy-narrative h2 {
       font-family: var(--font-display);
       font-size: var(--text-heading);
       font-weight: 600;
       letter-spacing: -0.025em;
-      line-height: 1.2;
-      color: var(--ink);
-      margin: 0;
+      line-height: 1.18;
+      color: var(--forest-text);
+      margin: 0 0 14px;
     }
 
-    .privacy-columns {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .privacy-col {
-      padding: 24px 24px 24px 0;
-      border-right: 1px solid var(--border);
-    }
-
-    .privacy-col:not(:first-child) {
-      padding-left: 24px;
-    }
-
-    .privacy-col:last-child {
-      border-right: none;
-      padding-right: 0;
-    }
-
-    .privacy-col h3 {
-      font-family: var(--font-display);
-      font-size: var(--text-heading);
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      line-height: 1.25;
-      color: var(--ink);
-      margin: 0 0 10px;
-    }
-
-    .privacy-col p {
+    .privacy-narrative p {
       font-size: var(--text-body);
-      line-height: 1.6;
-      color: var(--muted);
-      max-width: 36ch;
+      line-height: 1.65;
+      color: var(--forest-muted);
+      max-width: 48ch;
+      margin: 0 0 24px;
+    }
+
+    .privacy-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px 20px;
+    }
+
+    .privacy-actions .btn {
+      background: #1f7a64;
+      color: #ffffff;
+    }
+
+    .privacy-actions .btn:hover:not(:disabled) {
+      background: #186250;
+    }
+
+    .btn-wipe {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(244, 246, 242, 0.34);
+      padding: 6px 2px;
+      font-family: var(--font-ui);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--forest-muted);
+      cursor: pointer;
+      transition: color 180ms var(--ease), border-color 180ms var(--ease);
+    }
+
+    .btn-wipe:hover {
+      color: var(--forest-text);
+      border-bottom-color: var(--forest-text);
+    }
+
+    .btn-wipe.is-armed {
+      color: #ffd0cc;
+      border-bottom-color: #f08a82;
+      font-weight: 600;
+    }
+
+    .btn-wipe:focus-visible {
+      outline: 2px solid var(--forest-text);
+      outline-offset: 4px;
+    }
+
+    .privacy-status {
+      margin-top: 12px;
+      min-height: 22px;
+      font-size: var(--text-sm);
+      color: #9be3cd;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-panel {
+      background: rgba(13, 24, 20, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 6px 24px 8px;
+      border-top: 1px solid rgba(244, 246, 242, 0.24);
+      border-bottom: 1px solid rgba(244, 246, 242, 0.24);
+    }
+
+    .ledger-list {
       margin: 0;
+      padding: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 0;
+      border-bottom: 1px solid rgba(244, 246, 242, 0.14);
+    }
+
+    .ledger-row:last-child {
+      border-bottom: none;
+    }
+
+    .ledger-row dt {
+      font-size: var(--text-body);
+      font-weight: 500;
+      color: var(--forest-muted);
+      margin: 0;
+    }
+
+    .ledger-row dd {
+      margin: 0;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--forest-text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-row.ledger-zero dd {
+      color: #7ee3c5;
     }
 
     .site-footer {
+      position: relative;
+      z-index: 2;
       max-width: var(--container-max);
       margin: 0 auto;
-      padding: 0 24px 40px;
+      padding: 20px 24px 40px;
+      border-top: 1px solid rgba(244, 246, 242, 0.16);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       font-size: var(--text-sm);
-      color: var(--muted);
+      color: var(--forest-muted);
     }
 
     .site-footer a {
-      color: var(--accent);
+      color: var(--forest-text);
       text-decoration: none;
       font-weight: 500;
+      border-bottom: 1px solid rgba(244, 246, 242, 0.3);
+      padding-bottom: 2px;
+      transition: border-color 180ms var(--ease);
     }
 
     .site-footer a:hover {
-      text-decoration: underline;
+      border-bottom-color: var(--forest-text);
     }
 
     /* ------------------------------------------------------------
        Responsive Breakpoints
        ------------------------------------------------------------ */
     @media (max-width: 960px) {
+      .how-inner,
+      .privacy-inner {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+
+      .how-narrative {
+        position: static;
+      }
+
       .stage-banner {
         flex-direction: column;
         align-items: flex-start;
@@ -1404,22 +1816,6 @@
       .timeline-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-
-      .privacy-columns {
-        grid-template-columns: 1fr;
-      }
-
-      .privacy-col,
-      .privacy-col:not(:first-child),
-      .privacy-col:last-child {
-        padding: 20px 0;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-      }
-
-      .privacy-col:last-child {
-        border-bottom: none;
-      }
     }
 
     @media (max-width: 840px) {
@@ -1444,9 +1840,12 @@
         padding: 104px 16px 56px;
       }
 
+      .how-band {
+        padding: 48px 16px;
+      }
+
       .workbench-shell {
-        margin-top: -24px;
-        padding: 0 12px 40px;
+        padding: 28px 12px 44px;
       }
 
       .stage-banner {
@@ -1465,10 +1864,16 @@
         grid-template-columns: 1fr;
       }
 
-      .privacy-band,
+      .privacy-inner {
+        padding: 48px 16px 36px;
+      }
+
+      .ledger-panel {
+        padding: 4px 16px;
+      }
+
       .site-footer {
-        padding-left: 16px;
-        padding-right: 16px;
+        padding: 18px 16px 32px;
       }
     }
 
@@ -1513,9 +1918,13 @@
     @media print {
       .site-header,
       .hero,
+      #how-it-works,
+      #privacy,
       .module-rail,
       .stage-banner,
-      .privacy-band,
+      .howto-disclosure,
+      .preset-bar,
+      .pro-inline-note,
       .site-footer,
       .upgrade-banner,
       .paywall-box,
@@ -1560,6 +1969,12 @@
       .workbench-shell {
         margin: 0;
         padding: 0;
+        max-width: 100%;
+        background: #ffffff;
+        border: none;
+      }
+
+      .workbench-inner {
         max-width: 100%;
       }
 
@@ -1611,8 +2026,9 @@
     <div class="header-inner">
       <a href="#top" class="brand-mark">Consumer Health Bench</a>
       <nav class="header-nav" aria-label="Primary navigation">
+        <a href="#how-it-works" class="nav-link nav-link-desktop">How to use</a>
         <a href="#workbench" class="nav-link nav-link-desktop">Workbench</a>
-        <a href="#privacy" class="nav-link nav-link-desktop">Privacy pledge</a>
+        <a href="#privacy" class="nav-link nav-link-desktop">Privacy ledger</a>
         <button type="button" class="nav-link-btn" id="restore-btn">Restore license</button>
         <button type="button" class="btn-pro header-cta" id="upgrade-btn">Unlock Pro ($29 lifetime)</button>
       </nav>
@@ -1644,91 +2060,163 @@
     </div>
   </section>
 
-  <main id="workbench" class="workbench-shell">
-    <div class="restore-panel no-print" id="restore-panel">
-      <div class="restore-field">
-        <label for="restore-key-input">Signed license key</label>
-        <input id="restore-key-input" type="text" placeholder="Paste license key" autocomplete="off" />
+  <section class="how-band no-print" id="how-it-works" aria-labelledby="how-heading">
+    <div class="how-inner">
+      <div class="how-narrative">
+        <h2 id="how-heading">Start with a real situation</h2>
+        <p>Choose a scenario or paste your own notes, inspect the instant local analysis, and print or export a clean document for your clinician or billing office.</p>
       </div>
-      <div class="restore-actions">
-        <button type="button" class="btn" id="restore-submit-btn">Verify key</button>
-        <button type="button" class="btn-secondary" id="restore-cancel-btn">Cancel</button>
-      </div>
-    </div>
-
-    <div id="license-banner" class="status-banner no-print" style="display:none;" role="status"></div>
-
-    <nav class="module-rail no-print" id="module-nav" role="tablist" aria-label="Health workbench modules">
-      <div class="rail-indicator" id="rail-indicator" aria-hidden="true"></div>
-    </nav>
-
-    <div class="workbench-frame">
-      <div class="stage-banner no-print" id="stage-banner">
-        <img
-          class="stage-bg is-active"
-          data-backdrop="bill"
-          src="./assets/bill-desk.jpg"
-          alt="Slate writing desk with cotton paper and brass pen in morning light"
-        />
-        <img
-          class="stage-bg"
-          data-backdrop="sanctuary"
-          src="./assets/hero-sanctuary.jpg"
-          alt="Quiet timber pavilion looking out onto misty evergreen hills"
-        />
-        <img
-          class="stage-bg"
-          data-backdrop="clinical"
-          src="./assets/clinical-calm.jpg"
-          alt="Smoked cedar wall beside sunlit linen curtains and fresh eucalyptus"
-        />
-
-        <div class="stage-copy">
-          <h2 id="stage-title">Medical Bill Auditor</h2>
-          <p id="stage-subtitle">Detect duplicate charges, unbundled codes, and generate itemized dispute letters.</p>
-        </div>
-
-        <div class="stage-utility">
-          <div class="stage-status-lines">
-            <span id="tier-label" class="tier-text">Plan: Free (2/2 AI runs left today)</span>
-            <span id="engine-status" class="engine-text">Instant Tier-0 ready. Checking WebGPU...</span>
-          </div>
-          <div class="progress-bar" id="dl-wrap" style="display:none;"><div id="dl-fill"></div></div>
-          <div class="stage-actions">
-            <button type="button" class="btn-secondary" id="load-model-btn">Download E4B (4.69 GB)</button>
-            <button type="button" class="btn-secondary" id="export-vault-btn">Backup vault</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="submodule-root" class="workspace-sheet"></div>
-    </div>
-  </main>
-
-  <section id="privacy" class="privacy-band no-print" aria-labelledby="privacy-heading">
-    <div class="privacy-header">
-      <h2 id="privacy-heading">Built to stay strictly on your device</h2>
-    </div>
-    <div class="privacy-columns">
-      <div class="privacy-col">
-        <h3>Zero cloud storage</h3>
-        <p>Your bills, lab ratios, notes, and skin logs live exclusively in local browser IndexedDB.</p>
-      </div>
-      <div class="privacy-col">
-        <h3>Instant offline math</h3>
-        <p>Deterministic billing checks, clinical formulas, and print-ready letters run in milliseconds before any model download.</p>
-      </div>
-      <div class="privacy-col">
-        <h3>Optional local WebGPU AI</h3>
-        <p>Stream MedGemma 2 E4B weights directly to local browser storage for private on-device multimodal reasoning.</p>
+      <div class="scenario-list" role="group" aria-label="Quick-start health scenarios">
+        <button type="button" class="scenario-row" data-module="bill-auditor" data-preset="er-overcharge">
+          <span class="scenario-copy">
+            <span class="scenario-title">Audit an emergency room or hospital bill</span>
+            <span class="scenario-benefit">Spot duplicate charges, unbundled facility fees, and print an itemized dispute letter.</span>
+          </span>
+          <span class="scenario-arrow" aria-hidden="true">&#8594;</span>
+        </button>
+        <button type="button" class="scenario-row" data-module="longevity-dashboard" data-preset="metabolic-watch">
+          <span class="scenario-copy">
+            <span class="scenario-title">Decode fasting glucose, insulin, and lipid labs</span>
+            <span class="scenario-benefit">Compute HOMA-IR, FIB-4, eGFR 2021, and lipid ratios with focused clinician questions.</span>
+          </span>
+          <span class="scenario-arrow" aria-hidden="true">&#8594;</span>
+        </button>
+        <button type="button" class="scenario-row" data-module="visit-recorder" data-preset="bp-recheck">
+          <span class="scenario-copy">
+            <span class="scenario-title">Turn messy doctor notes into a follow-up plan and calendar alert</span>
+            <span class="scenario-benefit">Extract next steps, check off action items, and export a standard .ics calendar reminder.</span>
+          </span>
+          <span class="scenario-arrow" aria-hidden="true">&#8594;</span>
+        </button>
+        <button type="button" class="scenario-row" data-module="eldercare-vault" data-preset="post-surgery">
+          <span class="scenario-copy">
+            <span class="scenario-title">Check a parent's discharge medications for hidden overlaps</span>
+            <span class="scenario-benefit">Catch duplicate active ingredients, build a four-slot schedule, and print large-type sheets.</span>
+          </span>
+          <span class="scenario-arrow" aria-hidden="true">&#8594;</span>
+        </button>
       </div>
     </div>
   </section>
 
-  <footer class="site-footer no-print">
-    <span>Personal health organizer and billing auditor. Not a medical device; always review decisions with a licensed clinician.</span>
-    <a href="#top">Back to top</a>
-  </footer>
+  <main id="workbench" class="workbench-shell">
+    <div class="workbench-inner">
+      <div class="restore-panel no-print" id="restore-panel">
+        <div class="restore-field">
+          <label for="restore-key-input">Signed license key</label>
+          <input id="restore-key-input" type="text" placeholder="Paste license key" autocomplete="off" />
+        </div>
+        <div class="restore-actions">
+          <button type="button" class="btn" id="restore-submit-btn">Verify key</button>
+          <button type="button" class="btn-secondary" id="restore-cancel-btn">Cancel</button>
+        </div>
+      </div>
+
+      <div id="license-banner" class="status-banner no-print" style="display:none;" role="status"></div>
+
+      <div class="workbench-frame">
+        <nav class="module-rail no-print" id="module-nav" role="tablist" aria-label="Health workbench modules">
+          <div class="rail-indicator" id="rail-indicator" aria-hidden="true"></div>
+        </nav>
+
+        <div class="stage-banner no-print" id="stage-banner">
+          <img
+            class="stage-bg is-active"
+            data-backdrop="bill"
+            src="./assets/bill-desk.jpg"
+            alt="Slate writing desk with cotton paper and brass pen in morning light"
+          />
+          <img
+            class="stage-bg"
+            data-backdrop="sanctuary"
+            src="./assets/hero-sanctuary.jpg"
+            alt="Quiet timber pavilion looking out onto misty evergreen hills"
+          />
+          <img
+            class="stage-bg"
+            data-backdrop="clinical"
+            src="./assets/clinical-calm.jpg"
+            alt="Smoked cedar wall beside sunlit linen curtains and fresh eucalyptus"
+          />
+
+          <div class="stage-copy">
+            <h2 id="stage-title">Medical Bill Auditor</h2>
+            <p id="stage-subtitle">Detect duplicate charges, unbundled codes, and generate itemized dispute letters.</p>
+          </div>
+
+          <div class="stage-utility">
+            <div class="stage-status-lines">
+              <span id="tier-label" class="tier-text">Plan: Free (2/2 AI runs left today)</span>
+              <span id="engine-status" class="engine-text">Instant Tier-0 ready. Checking WebGPU...</span>
+            </div>
+            <div class="progress-bar" id="dl-wrap" style="display:none;"><div id="dl-fill"></div></div>
+            <div class="stage-actions">
+              <button type="button" class="btn-secondary" id="load-model-btn">Download E4B (4.69 GB)</button>
+              <button type="button" class="btn-secondary" id="export-vault-btn">Backup vault</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="submodule-root" class="workspace-sheet"></div>
+      </div>
+    </div>
+  </main>
+
+  <section id="privacy" class="privacy-band no-print" aria-labelledby="privacy-heading">
+    <img
+      class="privacy-bg"
+      src="./assets/clinical-calm.jpg"
+      alt="Smoked cedar wall beside sunlit linen curtains and fresh eucalyptus"
+    />
+    <div class="privacy-inner">
+      <div class="privacy-narrative">
+        <h2 id="privacy-heading">Your health records belong strictly to you</h2>
+        <p>Instant billing checks, clinical math, .ics follow-up reminders, local skin logs, and printable handouts stay free forever with zero account. Every entry lives solely inside your browser IndexedDB until you export or erase it.</p>
+        <div class="privacy-actions">
+          <button type="button" class="btn" id="export-binder-btn">Export portable health binder</button>
+          <button type="button" class="btn-wipe" id="wipe-vault-btn">Wipe all local vault data</button>
+        </div>
+        <div class="privacy-status" id="privacy-status" role="status" aria-live="polite"></div>
+      </div>
+      <div class="ledger-panel">
+        <dl class="ledger-list" aria-label="Local browser storage ledger">
+          <div class="ledger-row">
+            <dt>Bills</dt>
+            <dd id="ledger-count-bills">0</dd>
+          </div>
+          <div class="ledger-row">
+            <dt>Lab snapshots</dt>
+            <dd id="ledger-count-labs">0</dd>
+          </div>
+          <div class="ledger-row">
+            <dt>Visit plans</dt>
+            <dd id="ledger-count-visits">0</dd>
+          </div>
+          <div class="ledger-row">
+            <dt>Symptom briefs</dt>
+            <dd id="ledger-count-symptoms">0</dd>
+          </div>
+          <div class="ledger-row">
+            <dt>Med schedules</dt>
+            <dd id="ledger-count-meds">0</dd>
+          </div>
+          <div class="ledger-row">
+            <dt>Skin logs</dt>
+            <dd id="ledger-count-skin">0</dd>
+          </div>
+          <div class="ledger-row ledger-zero">
+            <dt>Cloud PHI bytes transmitted</dt>
+            <dd>0 B</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <footer class="site-footer no-print">
+      <span>Personal health organizer and billing auditor. Not a medical device; always review decisions with a licensed clinician.</span>
+      <a href="#top">Back to top</a>
+    </footer>
+  </section>
 
   <script type="module">
     import { billAuditorModule } from './modules/bill-auditor.js';
@@ -1750,13 +2238,15 @@
         'Do NOT diagnose diseases or prescribe treatments. Output structured notes, billing checks, and questions for a licensed clinician.'
     };
 
+    const VAULT_STORES = ['visits', 'skin', 'bills', 'meds', 'symptoms', 'labs'];
+
     // 1. Local IndexedDB Vault (Zero Cloud PHI)
     const vault = {
       dbPromise: new Promise((resolve, reject) => {
         const req = indexedDB.open('ConsumerHealthBenchVault', 1);
         req.onupgradeneeded = () => {
           const db = req.result;
-          ['visits', 'skin', 'bills', 'meds', 'symptoms', 'labs'].forEach(s => {
+          VAULT_STORES.forEach(s => {
             if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
           });
         };
@@ -1769,7 +2259,10 @@
         return new Promise((res, rej) => {
           const tx = db.transaction(store, 'readwrite');
           tx.objectStore(store).put(item);
-          tx.oncomplete = () => res(item);
+          tx.oncomplete = () => {
+            refreshPrivacyLedger();
+            res(item);
+          };
           tx.onerror = () => rej(tx.error);
         });
       },
@@ -1780,6 +2273,18 @@
           const req = tx.objectStore(store).getAll();
           req.onsuccess = () => res(req.result.reverse());
           req.onerror = () => rej(req.error);
+        });
+      },
+      async clearAll() {
+        const db = await this.dbPromise;
+        return new Promise((res, rej) => {
+          const tx = db.transaction(VAULT_STORES, 'readwrite');
+          VAULT_STORES.forEach(s => tx.objectStore(s).clear());
+          tx.oncomplete = () => {
+            refreshPrivacyLedger();
+            res();
+          };
+          tx.onerror = () => rej(tx.error);
         });
       }
     };
@@ -2166,7 +2671,48 @@ def calc_lipid_ratios(apob, apoa1, tg, hdl):
     ];
 
     let activeModule = null;
-    const ctx = { inference, python, vault, licensing, preprocessImage };
+
+    const LEDGER_STORES = [
+      { store: 'bills', elId: 'ledger-count-bills' },
+      { store: 'labs', elId: 'ledger-count-labs' },
+      { store: 'visits', elId: 'ledger-count-visits' },
+      { store: 'symptoms', elId: 'ledger-count-symptoms' },
+      { store: 'meds', elId: 'ledger-count-meds' },
+      { store: 'skin', elId: 'ledger-count-skin' }
+    ];
+
+    async function refreshPrivacyLedger() {
+      try {
+        const counts = await Promise.all(
+          LEDGER_STORES.map(async ({ store, elId }) => {
+            const rows = await vault.getAll(store);
+            return { elId, count: Array.isArray(rows) ? rows.length : 0 };
+          })
+        );
+        for (const { elId, count } of counts) {
+          const el = document.getElementById(elId);
+          if (el) el.textContent = String(count);
+        }
+      } catch (err) {
+        console.warn('Privacy ledger refresh skipped:', err);
+      }
+    }
+
+    const ctx = {
+      inference,
+      python,
+      vault,
+      licensing,
+      preprocessImage,
+      refreshPrivacyLedger,
+      pendingScenario: null,
+      consumeScenario(moduleId) {
+        if (!this.pendingScenario || this.pendingScenario.moduleId !== moduleId) return null;
+        const match = this.pendingScenario;
+        this.pendingScenario = null;
+        return match;
+      }
+    };
 
     function prefersReducedMotion() {
       return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2201,6 +2747,9 @@ def calc_lipid_ratios(apob, apoa1, tg, hdl):
 
     function mountModule(mod) {
       if (activeModule?.onUnmount) activeModule.onUnmount();
+      if (ctx.pendingScenario && ctx.pendingScenario.moduleId !== mod.meta.id) {
+        ctx.pendingScenario = null;
+      }
       activeModule = mod;
 
       let activeBtn = null;
@@ -2224,6 +2773,24 @@ def calc_lipid_ratios(apob, apoa1, tg, hdl):
       }
     }
 
+    function launchScenario(moduleId, preset) {
+      const targetMod = APP_MODULES.find(m => m.meta.id === moduleId);
+      if (!targetMod) return;
+      ctx.pendingScenario = { moduleId, preset };
+      mountModule(targetMod);
+      const wb = document.getElementById('workbench');
+      if (wb) {
+        wb.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start'
+        });
+      }
+      if (ctx.pendingScenario) {
+        ctx.pendingScenario = null;
+        window.dispatchEvent(new CustomEvent('chb:scenario', { detail: { moduleId, preset } }));
+      }
+    }
+
     const nav = document.getElementById('module-nav');
     APP_MODULES.forEach(mod => {
       const btn = document.createElement('button');
@@ -2238,6 +2805,12 @@ def calc_lipid_ratios(apob, apoa1, tg, hdl):
         btn.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
       };
       nav.appendChild(btn);
+    });
+
+    document.querySelectorAll('#how-it-works .scenario-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        launchScenario(btn.dataset.module, btn.dataset.preset);
+      });
     });
 
     window.addEventListener('resize', () => {
@@ -2287,19 +2860,61 @@ def calc_lipid_ratios(apob, apoa1, tg, hdl):
       });
     });
 
-    document.getElementById('load-model-btn').onclick = () => inference.downloadAndCache();
-    document.getElementById('export-vault-btn').onclick = async () => {
-      const dump = {};
-      for (const s of ['visits', 'skin', 'bills', 'meds', 'symptoms', 'labs']) dump[s] = await vault.getAll(s);
+    async function exportPortableVault(filenamePrefix = 'consumer-health-bench-backup') {
+      const dump = { exportedAt: new Date().toISOString() };
+      for (const s of VAULT_STORES) dump[s] = await vault.getAll(s);
       const url = URL.createObjectURL(new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `consumer-health-bench-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('load-model-btn').onclick = () => inference.downloadAndCache();
+    document.getElementById('export-vault-btn').onclick = () => exportPortableVault('consumer-health-bench-backup');
+    document.getElementById('export-binder-btn').onclick = async () => {
+      await exportPortableVault('consumer-health-bench-binder');
+      const status = document.getElementById('privacy-status');
+      if (status) status.textContent = 'Portable JSON health binder downloaded.';
     };
 
+    const wipeBtn = document.getElementById('wipe-vault-btn');
+    const privacyStatus = document.getElementById('privacy-status');
+    let wipeArmed = false;
+    let wipeResetTimer = null;
+
+    function resetWipeButton() {
+      wipeArmed = false;
+      if (wipeResetTimer) {
+        clearTimeout(wipeResetTimer);
+        wipeResetTimer = null;
+      }
+      if (wipeBtn) {
+        wipeBtn.classList.remove('is-armed');
+        wipeBtn.textContent = 'Wipe all local vault data';
+      }
+    }
+
+    if (wipeBtn) {
+      wipeBtn.addEventListener('click', async () => {
+        if (!wipeArmed) {
+          wipeArmed = true;
+          wipeBtn.classList.add('is-armed');
+          wipeBtn.textContent = 'Click again to confirm wipe';
+          if (privacyStatus) privacyStatus.textContent = 'Confirm wipe within 5 seconds to erase all local IndexedDB records.';
+          wipeResetTimer = setTimeout(resetWipeButton, 5000);
+          return;
+        }
+        resetWipeButton();
+        await vault.clearAll();
+        if (activeModule) mountModule(activeModule);
+        if (privacyStatus) privacyStatus.textContent = 'All local IndexedDB vault records erased.';
+      });
+    }
+
     mountModule(APP_MODULES[0]);
+    refreshPrivacyLedger();
     licensing.init();
     inference.detect();
   </script>

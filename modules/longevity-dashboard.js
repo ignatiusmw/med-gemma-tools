@@ -1,30 +1,133 @@
 const STYLE_ID = 'chb-longevity-dashboard-styles';
 
+const LAB_PRESETS = {
+  optimal: {
+    glu: 88,
+    ins: 5.0,
+    tg: 76,
+    hdl: 64,
+    scr: 0.88,
+    apo: '80, 158',
+    fib: '38, 21, 22, 245',
+    sex: 'female'
+  },
+  'metabolic-watch': {
+    glu: 108,
+    ins: 11.4,
+    tg: 165,
+    hdl: 44,
+    scr: 0.95,
+    apo: '112, 135',
+    fib: '44, 28, 34, 230',
+    sex: 'female'
+  },
+  'lipid-check': {
+    glu: 96,
+    ins: 7.8,
+    tg: 195,
+    hdl: 41,
+    scr: 1.15,
+    apo: '128, 128',
+    fib: '52, 44, 52, 190',
+    sex: 'male'
+  }
+};
+
 function injectScopedStyles() {
   if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
+    #longevity-dashboard-panel .howto-disclosure {
+      border: none;
+      border-top: 1px solid var(--border, #d4dcd5);
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      padding: 12px 0;
+      margin-bottom: 16px;
+      background: transparent;
+    }
+    #longevity-dashboard-panel .howto-disclosure summary {
+      cursor: pointer;
+      font-family: var(--font-ui);
+      font-size: var(--text-sm, 0.8125rem);
+      font-weight: 600;
+      color: var(--ink, #10201b);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #longevity-dashboard-panel .howto-disclosure summary::-webkit-details-marker {
+      display: none;
+    }
+    #longevity-dashboard-panel .howto-steps {
+      margin: 10px 0 2px;
+      padding-left: 20px;
+      font-size: var(--text-sm, 0.8125rem);
+      color: var(--muted, #42564f);
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #longevity-dashboard-panel .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 10px 0;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      font-size: var(--text-sm, 0.8125rem);
+      color: var(--muted, #42564f);
+    }
+    #longevity-dashboard-panel .preset-bar-label {
+      font-weight: 600;
+      color: var(--ink, #10201b);
+    }
+    #longevity-dashboard-panel .preset-link {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      font-family: var(--font-ui);
+      font-size: var(--text-sm, 0.8125rem);
+      font-weight: 600;
+      color: var(--accent, #145c4b);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    #longevity-dashboard-panel .preset-link:hover {
+      color: var(--accent-hover, #0d4538);
+    }
+    #longevity-dashboard-panel .preset-link.is-active {
+      color: var(--ink, #10201b);
+      text-decoration-thickness: 2px;
+    }
     #longevity-dashboard-panel .split-workbench {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-      gap: 20px;
+      gap: 24px;
       align-items: start;
     }
     #longevity-dashboard-panel .workbench-col {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       min-width: 0;
     }
+    #longevity-dashboard-panel .slider-card,
     #longevity-dashboard-panel .slider-field {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      padding: 10px 12px;
-      background: var(--paper-2, #f0f3ee);
-      border: 1px solid var(--border, #d4dcd5);
-      border-radius: 10px;
+      padding: 14px 0;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      border-radius: 0;
     }
     #longevity-dashboard-panel .slider-head {
       display: flex;
@@ -64,10 +167,11 @@ function injectScopedStyles() {
     #longevity-dashboard-panel .seg-toggle {
       display: inline-flex;
       width: 100%;
-      border: 1px solid var(--border, #d4dcd5);
-      border-radius: 8px;
+      border: none;
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      border-radius: 0;
       background: var(--paper-2, #f0f3ee);
-      padding: 3px;
+      padding: 4px;
       gap: 4px;
     }
     #longevity-dashboard-panel .seg-btn {
@@ -81,23 +185,24 @@ function injectScopedStyles() {
       color: var(--muted, #42564f);
       background: transparent;
       cursor: pointer;
-      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     #longevity-dashboard-panel .seg-btn.active {
       background: var(--paper, #fafbf8);
       color: var(--accent, #145c4b);
-      box-shadow: 0 1px 3px rgba(16, 35, 30, 0.08);
     }
     #longevity-dashboard-panel .gauges-stack {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 0;
+      border-top: 1px solid var(--border, #d4dcd5);
     }
     #longevity-dashboard-panel .gauge-card {
-      background: var(--paper, #fafbf8);
-      border: 1px solid var(--border, #d4dcd5);
-      border-radius: 10px;
-      padding: 12px 14px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      border-radius: 0;
+      padding: 14px 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -124,21 +229,21 @@ function injectScopedStyles() {
       font-weight: 700;
       color: var(--ink, #10201b);
     }
-    #longevity-dashboard-panel .gauge-pill {
+    #longevity-dashboard-panel .gauge-status {
       font-size: var(--text-sm, 0.8125rem);
       font-weight: 600;
       white-space: nowrap;
     }
-    #longevity-dashboard-panel .gauge-pill.optimal {
+    #longevity-dashboard-panel .gauge-status.optimal {
       color: #145c4b;
     }
-    #longevity-dashboard-panel .gauge-pill.watch {
+    #longevity-dashboard-panel .gauge-status.watch {
       color: #a85513;
     }
-    #longevity-dashboard-panel .gauge-pill.discuss {
+    #longevity-dashboard-panel .gauge-status.discuss {
       color: #a62626;
     }
-    #longevity-dashboard-panel .gauge-pill.na {
+    #longevity-dashboard-panel .gauge-status.na {
       color: var(--muted, #42564f);
     }
     #longevity-dashboard-panel .gauge-track {
@@ -195,14 +300,47 @@ function injectScopedStyles() {
       color: var(--muted, #42564f);
       font-variant-numeric: tabular-nums;
     }
+    #longevity-dashboard-panel .agency-callout {
+      background: var(--paper-2, #f0f3ee);
+      border: none;
+      border-top: 1px solid var(--border, #d4dcd5);
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #longevity-dashboard-panel .agency-callout-title {
+      font-size: var(--text-sm, 0.8125rem);
+      font-weight: 700;
+      color: var(--ink, #10201b);
+    }
+    #longevity-dashboard-panel .agency-callout-sub {
+      font-size: var(--text-sm, 0.8125rem);
+      color: var(--muted, #42564f);
+      line-height: 1.45;
+    }
+    #longevity-dashboard-panel .agency-question-list {
+      margin: 2px 0 0;
+      padding-left: 20px;
+      font-size: var(--text-sm, 0.8125rem);
+      color: var(--ink, #10201b);
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
     #longevity-dashboard-panel .trend-chart-wrap {
-      background: var(--paper, #fafbf8);
-      border: 1px solid var(--border, #d4dcd5);
-      border-radius: 10px;
+      background: var(--paper-2, #f0f3ee);
+      border: none;
+      border-top: 1px solid var(--border, #d4dcd5);
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      border-radius: 0;
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      margin-top: 0;
     }
     #longevity-dashboard-panel .trend-chart-header {
       display: flex;
@@ -240,6 +378,28 @@ function injectScopedStyles() {
       stroke-dashoffset: 1200;
       animation: chb-draw-line 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+    #longevity-dashboard-panel .pro-inline-note {
+      background: var(--pro-soft, #f8ece0);
+      border: none;
+      border-top: 1px solid #ebc9a5;
+      border-bottom: 1px solid #ebc9a5;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: var(--text-sm, 0.8125rem);
+      color: var(--ink, #10201b);
+      line-height: 1.5;
+    }
+    #longevity-dashboard-panel pre.output {
+      border: none;
+      border-top: 1px solid var(--border, #d4dcd5);
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      border-radius: 0;
+      font-family: var(--font-ui);
+    }
     @keyframes chb-draw-line {
       to {
         stroke-dashoffset: 0;
@@ -260,10 +420,12 @@ function injectScopedStyles() {
       #longevity-dashboard-panel .split-workbench {
         display: block;
       }
-      #longevity-dashboard-panel .workbench-col:first-child {
+      #longevity-dashboard-panel .workbench-col:first-child,
+      #longevity-dashboard-panel .pro-inline-note {
         display: none !important;
       }
       #longevity-dashboard-panel .gauge-card,
+      #longevity-dashboard-panel .agency-callout,
       #longevity-dashboard-panel .trend-chart-wrap {
         break-inside: avoid;
         margin-bottom: 10px;
@@ -275,6 +437,17 @@ function injectScopedStyles() {
 
 function round2(value) {
   return Math.round(value * 100) / 100;
+}
+
+function extractPresetKey(payload, moduleId) {
+  if (!payload) return null;
+  if (typeof payload === 'string') return payload;
+  if (typeof payload === 'object') {
+    if (payload.moduleId && payload.moduleId !== moduleId) return null;
+    if (payload.module && payload.module !== moduleId) return null;
+    return payload.preset || payload.presetId || payload.scenario || payload.scenarioId || payload.key || null;
+  }
+  return null;
 }
 
 export function calcHomaIr(glu, ins) {
@@ -331,54 +504,82 @@ function formatBiomarkerReport(metrics) {
   ].join('\n');
 }
 
-function buildTier0QuestionSheet(metrics) {
-  const notes = [];
-  if (metrics.HOMA_IR !== null) {
-    notes.push(
-      metrics.HOMA_IR < 1.5
-        ? `HOMA-IR (${metrics.HOMA_IR.toFixed(2)}) sits inside the optimal insulin sensitivity range (< 1.50).`
-        : `HOMA-IR (${metrics.HOMA_IR.toFixed(2)}) is above the optimal < 1.50 target; consider discussing fasting insulin trends and post-meal glucose variability.`
-    );
-  }
-  if (metrics.FIB_4 !== null) {
-    notes.push(
-      metrics.FIB_4 < 1.3
-        ? `FIB-4 (${metrics.FIB_4.toFixed(2)}) falls in the low hepatic fibrosis risk range (< 1.30).`
-        : `FIB-4 (${metrics.FIB_4.toFixed(2)}) is at or above 1.30; ask your clinician whether repeat liver enzymes or elastography follow-up is appropriate.`
-    );
-  }
-  if (metrics.eGFR_2021 !== null) {
-    notes.push(
-      metrics.eGFR_2021 >= 90
-        ? `eGFR 2021 (${metrics.eGFR_2021.toFixed(1)} mL/min/1.73m2) reflects optimal estimated kidney filtration (>= 90).`
-        : `eGFR 2021 (${metrics.eGFR_2021.toFixed(1)} mL/min/1.73m2) is below 90; confirm hydration, muscle mass, or cystatin C context with your clinician.`
-    );
-  }
-  if (metrics.Lipid_Ratios.apob_apoa1 !== null) {
-    notes.push(
-      metrics.Lipid_Ratios.apob_apoa1 < 0.7
-        ? `ApoB/ApoA1 (${metrics.Lipid_Ratios.apob_apoa1.toFixed(2)}) is within the favorable cardiovascular balance range (< 0.70).`
-        : `ApoB/ApoA1 (${metrics.Lipid_Ratios.apob_apoa1.toFixed(2)}) is elevated above 0.70; review absolute ApoB particle count with your physician.`
-    );
-  }
-  if (metrics.Lipid_Ratios.tg_hdl !== null) {
-    notes.push(
-      metrics.Lipid_Ratios.tg_hdl < 1.5
-        ? `TG/HDL (${metrics.Lipid_Ratios.tg_hdl.toFixed(2)}) reflects low atherogenic lipid pattern (< 1.50).`
-        : `TG/HDL (${metrics.Lipid_Ratios.tg_hdl.toFixed(2)}) is above 1.50; ask about dietary triglycerides, omega-3 status, and metabolic context.`
+function buildClinicianActionItems(metrics, inputs) {
+  const items = [];
+  const homa = metrics.HOMA_IR;
+  const fib4 = metrics.FIB_4;
+  const egfr = metrics.eGFR_2021;
+  const apobRatio = metrics.Lipid_Ratios?.apob_apoa1;
+  const tgHdl = metrics.Lipid_Ratios?.tg_hdl;
+
+  if (homa !== null && homa >= 1.5) {
+    items.push(
+      `HOMA-IR is ${homa.toFixed(2)} (Watch/Discuss >= 1.50): Ask your clinician whether pairing fasting insulin with HbA1c or reviewing post-meal glucose spikes can catch early insulin resistance.`
     );
   }
 
+  if ((tgHdl !== null && tgHdl >= 2.0) || (apobRatio !== null && apobRatio >= 0.7)) {
+    const parts = [];
+    if (apobRatio !== null && apobRatio >= 0.7) {
+      parts.push(`ApoB/ApoA1 ${apobRatio.toFixed(2)}`);
+    }
+    if (tgHdl !== null && tgHdl >= 2.0) {
+      parts.push(`TG/HDL ${tgHdl.toFixed(2)}`);
+    }
+    if (Number.isFinite(inputs?.apob)) {
+      parts.push(`ApoB ${inputs.apob} mg/dL`);
+    }
+    items.push(
+      `Lipid balance flagged (${parts.join(', ')}): Ask about ordering a one-time Lp(a) test and setting an individualized ApoB particle target.`
+    );
+  } else if (tgHdl !== null && tgHdl >= 1.5) {
+    items.push(
+      `TG/HDL is ${tgHdl.toFixed(2)} (Watch >= 1.50): Ask how carbohydrate timing, omega-3 intake, and repeat fasting triglycerides fit your preventive plan.`
+    );
+  }
+
+  if (fib4 !== null && fib4 >= 1.3) {
+    items.push(
+      `FIB-4 is ${fib4.toFixed(2)} (Watch/Discuss >= 1.30): Ask whether repeat liver enzymes (AST/ALT) or transient elastography (FibroScan) is appropriate to check for fatty liver.`
+    );
+  }
+
+  if (egfr !== null && egfr < 60) {
+    items.push(
+      `eGFR 2021 is ${egfr.toFixed(1)} mL/min (Discuss < 60): Ask about confirming filtration with a cystatin C blood test, a urine albumin-to-creatinine check, and reviewing kidney-cleared medications.`
+    );
+  } else if (egfr !== null && egfr < 90) {
+    items.push(
+      `eGFR 2021 is ${egfr.toFixed(1)} mL/min (Watch 60 to 89): Ask whether a cystatin C confirmation helps separate muscle mass or hydration effects from true filtration changes.`
+    );
+  }
+
+  if (items.length === 0) {
+    items.push(
+      'All calculated ratios currently sit in the Optimal range: Ask your clinician how often to repeat fasting insulin, ApoB, and a standard metabolic panel as a baseline.'
+    );
+    items.push(
+      'Ask whether a one-time Lp(a) lipoprotein check has been documented alongside your favorable ApoB/ApoA1 balance.'
+    );
+    items.push(
+      'Confirm whether current nutrition, strength training, and sleep habits support keeping HOMA-IR below 1.50 over time.'
+    );
+  } else if (items.length < 3) {
+    items.push(
+      'Bring prior lab dates to compare longitudinal direction across HOMA-IR, ApoB, liver enzymes, and eGFR rather than a single snapshot alone.'
+    );
+  }
+
+  return items.slice(0, 4);
+}
+
+function buildTier0QuestionSheet(metrics, inputs) {
+  const notes = buildClinicianActionItems(metrics, inputs);
   return [
     formatBiomarkerReport(metrics),
     '',
     'Preventive clinician question sheet',
-    ...notes.map(n => `- ${n}`),
-    '',
-    'Suggested questions for your next preventive visit:',
-    '1. Given my HOMA-IR and TG/HDL ratio, should we also track HbA1c, fasting insulin trends, or a continuous glucose profile?',
-    '2. How does my current ApoB/ApoA1 ratio align with my long-term cardiovascular risk targets and family history?',
-    '3. Are my AST, ALT, platelet count, FIB-4, and eGFR 2021 values stable compared with prior lab panels, and when should we recheck?'
+    ...notes.map((n, idx) => `${idx + 1}. ${n}`)
   ].join('\n');
 }
 
@@ -468,15 +669,26 @@ export const longevityDashboardModule = {
     backdrop: 'sanctuary',
     isPro: true
   },
+  mountId: 0,
   _pyDebounceTimer: null,
-  onUnmount() {
+  _scenarioHandler: null,
+  _clearPyTimer() {
     if (this._pyDebounceTimer !== null) {
       clearTimeout(this._pyDebounceTimer);
       this._pyDebounceTimer = null;
     }
   },
+  onUnmount() {
+    this.mountId += 1;
+    this._clearPyTimer();
+    if (typeof window !== 'undefined' && this._scenarioHandler) {
+      window.removeEventListener('chb:scenario', this._scenarioHandler);
+      this._scenarioHandler = null;
+    }
+  },
   render(root, ctx) {
     this.onUnmount();
+    const currentMountId = ++this.mountId;
     injectScopedStyles();
 
     root.innerHTML = `
@@ -486,6 +698,22 @@ export const longevityDashboardModule = {
           <p class="module-desc no-print">Instant deterministic ratios (HOMA-IR, FIB-4, eGFR 2021, ApoB/ApoA1, TG/HDL) calculated locally with optional Pyodide Wasm cross-verification. Save local snapshots to chart longitudinal trends.</p>
         </header>
 
+        <details class="howto-disclosure no-print">
+          <summary>How to use this longevity biomarker dashboard</summary>
+          <ol class="howto-steps">
+            <li>Slide or enter values from any Quest or LabCorp PDF, or load a sample profile below.</li>
+            <li>Read the 5 clinical range gauges (Optimal, Watch, Discuss) updated instantaneously on your device.</li>
+            <li>Review the targeted clinician question brief and print your scorecard for an annual physical.</li>
+          </ol>
+        </details>
+
+        <div class="preset-bar no-print" aria-label="Realistic lab sample profiles">
+          <span class="preset-bar-label">Sample lab panels:</span>
+          <button type="button" class="preset-link" data-preset="optimal">Optimal preventive profile</button>
+          <button type="button" class="preset-link" data-preset="metabolic-watch">Early insulin resistance</button>
+          <button type="button" class="preset-link" data-preset="lipid-check">Elevated lipid &amp; liver check</button>
+        </div>
+
         <div class="split-workbench">
           <div class="workbench-col no-print">
             <div class="slider-field">
@@ -493,8 +721,8 @@ export const longevityDashboardModule = {
                 <label for="lab-glu">Fasting glucose (mg/dL)</label>
               </div>
               <div class="slider-pair">
-                <input id="lab-glu-range" type="range" min="60" max="200" step="1" value="92" aria-label="Fasting glucose slider" />
-                <input id="lab-glu" type="number" min="40" max="400" step="any" value="92" />
+                <input id="lab-glu-range" type="range" min="60" max="200" step="1" value="88" aria-label="Fasting glucose slider" />
+                <input id="lab-glu" type="number" min="40" max="400" step="any" value="88" />
               </div>
             </div>
 
@@ -503,8 +731,8 @@ export const longevityDashboardModule = {
                 <label for="lab-ins">Fasting insulin (uIU/mL)</label>
               </div>
               <div class="slider-pair">
-                <input id="lab-ins-range" type="range" min="1" max="35" step="0.1" value="6.5" aria-label="Fasting insulin slider" />
-                <input id="lab-ins" type="number" min="0.5" max="100" step="any" value="6.5" />
+                <input id="lab-ins-range" type="range" min="1" max="35" step="0.1" value="5.0" aria-label="Fasting insulin slider" />
+                <input id="lab-ins" type="number" min="0.5" max="100" step="any" value="5.0" />
               </div>
             </div>
 
@@ -513,8 +741,8 @@ export const longevityDashboardModule = {
                 <label for="lab-tg">Triglycerides (mg/dL)</label>
               </div>
               <div class="slider-pair">
-                <input id="lab-tg-range" type="range" min="30" max="400" step="1" value="88" aria-label="Triglycerides slider" />
-                <input id="lab-tg" type="number" min="10" max="1500" step="any" value="88" />
+                <input id="lab-tg-range" type="range" min="30" max="400" step="1" value="76" aria-label="Triglycerides slider" />
+                <input id="lab-tg" type="number" min="10" max="1500" step="any" value="76" />
               </div>
             </div>
 
@@ -523,8 +751,8 @@ export const longevityDashboardModule = {
                 <label for="lab-hdl">HDL (mg/dL)</label>
               </div>
               <div class="slider-pair">
-                <input id="lab-hdl-range" type="range" min="20" max="120" step="1" value="62" aria-label="HDL slider" />
-                <input id="lab-hdl" type="number" min="10" max="200" step="any" value="62" />
+                <input id="lab-hdl-range" type="range" min="20" max="120" step="1" value="64" aria-label="HDL slider" />
+                <input id="lab-hdl" type="number" min="10" max="200" step="any" value="64" />
               </div>
             </div>
 
@@ -533,19 +761,19 @@ export const longevityDashboardModule = {
                 <label for="lab-scr">Serum creatinine (mg/dL)</label>
               </div>
               <div class="slider-pair">
-                <input id="lab-scr-range" type="range" min="0.4" max="2.5" step="0.05" value="0.9" aria-label="Serum creatinine slider" />
-                <input id="lab-scr" type="number" min="0.2" max="10" step="any" value="0.9" />
+                <input id="lab-scr-range" type="range" min="0.4" max="2.5" step="0.05" value="0.88" aria-label="Serum creatinine slider" />
+                <input id="lab-scr" type="number" min="0.2" max="10" step="any" value="0.88" />
               </div>
             </div>
 
             <div class="field-grid">
               <div class="field-group">
                 <label for="lab-apo">ApoB, ApoA1 (comma-separated)</label>
-                <input id="lab-apo" value="84, 155" />
+                <input id="lab-apo" value="80, 158" />
               </div>
               <div class="field-group">
                 <label for="lab-fib">Age, AST, ALT, Platelets (comma-separated)</label>
-                <input id="lab-fib" value="38, 22, 24, 245" />
+                <input id="lab-fib" value="38, 21, 22, 245" />
               </div>
             </div>
 
@@ -558,14 +786,23 @@ export const longevityDashboardModule = {
             </div>
 
             <div class="action-bar">
-              <button type="button" class="btn" id="calc-free-btn">Compute biomarker ratios</button>
-              <button type="button" class="btn btn-secondary" id="save-lab-btn">Save snapshot locally</button>
-              <button type="button" class="btn btn-pro" id="decode-pro-btn">Decode with MedGemma 2 (Pro)</button>
+              <button type="button" class="btn" id="save-lab-btn">Save snapshot to local trend</button>
+              <button type="button" class="btn-secondary" id="calc-free-btn">Compute biomarker ratios</button>
+            </div>
+
+            <div class="pro-inline-note no-print">
+              <span>Want plain-English MedGemma 2 E4B narrative decoding across all biomarkers?</span>
+              <button type="button" id="decode-pro-btn">Decode with MedGemma 2 (Pro)</button>
             </div>
           </div>
 
           <div class="workbench-col">
             <div class="gauges-stack" id="lab-gauges"></div>
+            <div class="agency-callout" id="lab-agency-callout" aria-live="polite">
+              <span class="agency-callout-title">Preventive action and clinician question brief</span>
+              <span class="agency-callout-sub" id="lab-agency-sub">Updates live as you adjust biomarkers.</span>
+              <ol class="agency-question-list" id="lab-agency-questions"></ol>
+            </div>
             <div class="trend-chart-wrap" id="lab-trend-wrap"></div>
           </div>
         </div>
@@ -584,11 +821,14 @@ export const longevityDashboardModule = {
     `;
 
     const gaugesEl = root.querySelector('#lab-gauges');
+    const agencySubEl = root.querySelector('#lab-agency-sub');
+    const agencyQuestionsEl = root.querySelector('#lab-agency-questions');
     const trendWrap = root.querySelector('#lab-trend-wrap');
     const outWrap = root.querySelector('#lab-out-wrap');
     const out = root.querySelector('#lab-out');
     const metaNote = root.querySelector('#lab-meta-note');
     const printBtn = root.querySelector('#print-lab-btn');
+    const presetLinks = Array.from(root.querySelectorAll('.preset-link[data-preset]'));
 
     let selectedSex = 'female';
     let verifyRunId = 0;
@@ -613,12 +853,12 @@ export const longevityDashboardModule = {
       valEl.className = 'gauge-value';
       valEl.textContent = 'N/A';
 
-      const pillEl = document.createElement('span');
-      pillEl.className = 'gauge-pill na';
-      pillEl.textContent = 'N/A';
+      const statusEl = document.createElement('span');
+      statusEl.className = 'gauge-status na';
+      statusEl.textContent = 'N/A';
 
       readout.appendChild(valEl);
-      readout.appendChild(pillEl);
+      readout.appendChild(statusEl);
       top.appendChild(nameEl);
       top.appendChild(readout);
 
@@ -653,7 +893,7 @@ export const longevityDashboardModule = {
       card.appendChild(scale);
       gaugesEl.appendChild(card);
 
-      gaugeRefs.set(cfg.key, { cfg, valEl, pillEl, marker });
+      gaugeRefs.set(cfg.key, { cfg, valEl, statusEl, marker });
     });
 
     function readInputsAndCompute() {
@@ -689,12 +929,12 @@ export const longevityDashboardModule = {
 
       for (const [key, ref] of gaugeRefs.entries()) {
         const val = values[key];
-        const { cfg, valEl, pillEl, marker } = ref;
+        const { cfg, valEl, statusEl, marker } = ref;
 
         if (val === null || val === undefined || !Number.isFinite(val)) {
           valEl.textContent = 'N/A';
-          pillEl.className = 'gauge-pill na';
-          pillEl.textContent = 'Incomplete';
+          statusEl.className = 'gauge-status na';
+          statusEl.textContent = 'Incomplete';
           marker.style.opacity = '0.25';
           marker.style.left = '50%';
           continue;
@@ -702,8 +942,8 @@ export const longevityDashboardModule = {
 
         valEl.textContent = `${val.toFixed(cfg.decimals)}${cfg.unit}`;
         const status = cfg.classify(val);
-        pillEl.className = `gauge-pill ${status.tone}`;
-        pillEl.textContent = status.label;
+        statusEl.className = `gauge-status ${status.tone}`;
+        statusEl.textContent = status.label;
 
         const pct = ((val - cfg.min) / (cfg.max - cfg.min)) * 100;
         const clamped = Math.max(2, Math.min(98, pct));
@@ -712,7 +952,30 @@ export const longevityDashboardModule = {
       }
     }
 
-    function verifyWithPyodideInBackground(inputs, metrics, runId) {
+    function updateClinicianBrief(metrics, inputs) {
+      const actionItems = buildClinicianActionItems(metrics, inputs);
+      const flaggedCount = [
+        metrics.HOMA_IR !== null && metrics.HOMA_IR >= 1.5,
+        metrics.FIB_4 !== null && metrics.FIB_4 >= 1.3,
+        metrics.eGFR_2021 !== null && metrics.eGFR_2021 < 90,
+        metrics.Lipid_Ratios?.apob_apoa1 !== null && metrics.Lipid_Ratios.apob_apoa1 >= 0.7,
+        metrics.Lipid_Ratios?.tg_hdl !== null && metrics.Lipid_Ratios.tg_hdl >= 1.5
+      ].filter(Boolean).length;
+
+      agencySubEl.textContent =
+        flaggedCount > 0
+          ? `${flaggedCount} biomarker ratio${flaggedCount === 1 ? '' : 's'} currently in Watch or Discuss range. Bring these tailored questions to your annual physical:`
+          : 'All 5 calculated ratios sit in Optimal range. Baseline preventive questions for your clinician:';
+
+      agencyQuestionsEl.textContent = '';
+      for (const q of actionItems) {
+        const li = document.createElement('li');
+        li.textContent = q;
+        agencyQuestionsEl.appendChild(li);
+      }
+    }
+
+    const verifyWithPyodideInBackground = (inputs, metrics, runId) => {
       if (!ctx.python || typeof ctx.python.run !== 'function') return;
       const { glu, ins, tg, hdl, scr, sex, apob, apoa1, age, ast, alt, plt } = inputs;
       const allValid = [glu, ins, tg, hdl, scr, apob, apoa1, age, ast, alt, plt].every(
@@ -729,7 +992,7 @@ export const longevityDashboardModule = {
           )
         )
         .then(raw => {
-          if (!root.isConnected || runId !== verifyRunId) return;
+          if (!root.isConnected || this.mountId !== currentMountId || runId !== verifyRunId) return;
           const pyMetrics = JSON.parse(raw);
           const matches =
             pyMetrics.HOMA_IR === metrics.HOMA_IR &&
@@ -742,12 +1005,12 @@ export const longevityDashboardModule = {
           }
         })
         .catch(() => {
-          if (!root.isConnected || runId !== verifyRunId) return;
+          if (!root.isConnected || this.mountId !== currentMountId || runId !== verifyRunId) return;
           metaNote.textContent = 'Computed locally with Tier-0 JS math';
         });
-    }
+    };
 
-    async function renderTrendChart() {
+    const renderTrendChart = async () => {
       trendWrap.textContent = '';
 
       const header = document.createElement('div');
@@ -787,7 +1050,7 @@ export const longevityDashboardModule = {
         entries = [];
       }
 
-      if (!root.isConnected) return;
+      if (!root.isConnected || this.mountId !== currentMountId) return;
 
       const points = entries
         .filter(
@@ -804,7 +1067,7 @@ export const longevityDashboardModule = {
         note.textContent =
           points.length === 1
             ? '1 snapshot saved locally. Save 1 more snapshot to plot longitudinal HOMA-IR and TG/HDL trends.'
-            : 'Click "Save snapshot locally" to store lab panels in your browser vault and plot longitudinal trends.';
+            : 'Click "Save snapshot to local trend" to store lab panels in your browser vault and plot longitudinal trends.';
         trendWrap.appendChild(note);
         return;
       }
@@ -833,7 +1096,6 @@ export const longevityDashboardModule = {
       const xFor = idx => (points.length === 1 ? padL + plotW / 2 : padL + (idx / (points.length - 1)) * plotW);
       const yFor = val => padT + plotH - (Math.min(yMax, Math.max(0, val)) / yMax) * plotH;
 
-      // Subtle horizontal gridlines
       [0, yMax / 2, yMax].forEach(tick => {
         const y = yFor(tick);
         const line = document.createElementNS(ns, 'line');
@@ -890,7 +1152,6 @@ export const longevityDashboardModule = {
       drawSeries(p => p.metrics.HOMA_IR, '#145c4b');
       drawSeries(p => p.metrics.Lipid_Ratios?.tg_hdl, '#a85513');
 
-      // Date labels (first, middle if >=3, last)
       const labelIndices =
         points.length <= 4
           ? points.map((_, i) => i)
@@ -910,11 +1171,12 @@ export const longevityDashboardModule = {
       });
 
       trendWrap.appendChild(svg);
-    }
+    };
 
-    function runLiveComputation({ schedulePyodide = true } = {}) {
+    const runLiveComputation = ({ schedulePyodide = true } = {}) => {
       const { inputs, metrics } = readInputsAndCompute();
       updateGauges(metrics);
+      updateClinicianBrief(metrics, inputs);
 
       outWrap.style.display = 'block';
       printBtn.style.display = 'inline-block';
@@ -923,10 +1185,10 @@ export const longevityDashboardModule = {
 
       const runId = ++verifyRunId;
       if (schedulePyodide) {
-        longevityDashboardModule.onUnmount();
-        longevityDashboardModule._pyDebounceTimer = setTimeout(() => {
-          longevityDashboardModule._pyDebounceTimer = null;
-          if (!root.isConnected) return;
+        this._clearPyTimer();
+        this._pyDebounceTimer = setTimeout(() => {
+          this._pyDebounceTimer = null;
+          if (!root.isConnected || this.mountId !== currentMountId) return;
           verifyWithPyodideInBackground(inputs, metrics, runId);
         }, 180);
       } else {
@@ -934,7 +1196,50 @@ export const longevityDashboardModule = {
       }
 
       return { inputs, metrics };
+    };
+
+    function setSliderAndNumber(rangeSel, numSel, value) {
+      const rangeEl = root.querySelector(rangeSel);
+      const numEl = root.querySelector(numSel);
+      numEl.value = String(value);
+      const v = Number(value);
+      if (Number.isFinite(v)) {
+        rangeEl.value = String(Math.min(Number(rangeEl.max), Math.max(Number(rangeEl.min), v)));
+      }
     }
+
+    function setSexSelection(sex) {
+      selectedSex = sex === 'male' ? 'male' : 'female';
+      root.querySelectorAll('#lab-sex-group .seg-btn').forEach(b => {
+        const active = b.dataset.sex === selectedSex;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
+    function applyPreset(presetKey) {
+      const preset = LAB_PRESETS[presetKey];
+      if (!preset) return false;
+      setSliderAndNumber('#lab-glu-range', '#lab-glu', preset.glu);
+      setSliderAndNumber('#lab-ins-range', '#lab-ins', preset.ins);
+      setSliderAndNumber('#lab-tg-range', '#lab-tg', preset.tg);
+      setSliderAndNumber('#lab-hdl-range', '#lab-hdl', preset.hdl);
+      setSliderAndNumber('#lab-scr-range', '#lab-scr', preset.scr);
+      root.querySelector('#lab-apo').value = preset.apo;
+      root.querySelector('#lab-fib').value = preset.fib;
+      if (preset.sex) {
+        setSexSelection(preset.sex);
+      }
+      presetLinks.forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.preset === presetKey);
+      });
+      runLiveComputation({ schedulePyodide: false });
+      return true;
+    }
+
+    const clearActivePreset = () => {
+      presetLinks.forEach(btn => btn.classList.remove('is-active'));
+    };
 
     // Bind paired range sliders + number inputs bidirectionally
     [
@@ -947,10 +1252,12 @@ export const longevityDashboardModule = {
       const rangeEl = root.querySelector(rangeSel);
       const numEl = root.querySelector(numSel);
       rangeEl.addEventListener('input', () => {
+        clearActivePreset();
         numEl.value = rangeEl.value;
         runLiveComputation({ schedulePyodide: true });
       });
       numEl.addEventListener('input', () => {
+        clearActivePreset();
         const v = Number(numEl.value);
         if (Number.isFinite(v)) {
           rangeEl.value = String(Math.min(Number(rangeEl.max), Math.max(Number(rangeEl.min), v)));
@@ -959,18 +1266,26 @@ export const longevityDashboardModule = {
       });
     });
 
-    root.querySelector('#lab-apo').addEventListener('input', () => runLiveComputation({ schedulePyodide: true }));
-    root.querySelector('#lab-fib').addEventListener('input', () => runLiveComputation({ schedulePyodide: true }));
+    root.querySelector('#lab-apo').addEventListener('input', () => {
+      clearActivePreset();
+      runLiveComputation({ schedulePyodide: true });
+    });
+    root.querySelector('#lab-fib').addEventListener('input', () => {
+      clearActivePreset();
+      runLiveComputation({ schedulePyodide: true });
+    });
 
     root.querySelectorAll('#lab-sex-group .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        selectedSex = btn.dataset.sex === 'male' ? 'male' : 'female';
-        root.querySelectorAll('#lab-sex-group .seg-btn').forEach(b => {
-          const active = b === btn;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
+        clearActivePreset();
+        setSexSelection(btn.dataset.sex);
         runLiveComputation({ schedulePyodide: false });
+      });
+    });
+
+    presetLinks.forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyPreset(btn.dataset.preset);
       });
     });
 
@@ -986,7 +1301,7 @@ export const longevityDashboardModule = {
         summary: formatBiomarkerReport(metrics),
         savedMode: 'snapshot'
       });
-      if (!root.isConnected) return;
+      if (!root.isConnected || this.mountId !== currentMountId) return;
       metaNote.textContent = 'Snapshot saved locally to browser vault';
       await renderTrendChart();
     };
@@ -999,6 +1314,7 @@ export const longevityDashboardModule = {
 
       const { inputs, metrics } = readInputsAndCompute();
       updateGauges(metrics);
+      updateClinicianBrief(metrics, inputs);
       const runId = ++verifyRunId;
 
       outWrap.style.display = 'block';
@@ -1010,13 +1326,13 @@ export const longevityDashboardModule = {
         systemPrompt:
           'Explain these biomarker ratios (HOMA-IR, FIB-4, eGFR 2021, ApoB/ApoA1, TG/HDL) in plain English and list 3 high-leverage questions for a preventive physician. Use sentence-case headings and zero em-dashes.',
         userPrompt: JSON.stringify(metrics, null, 2),
-        tier0Fallback: () => buildTier0QuestionSheet(metrics)
+        tier0Fallback: () => buildTier0QuestionSheet(metrics, inputs)
       });
-      if (!root.isConnected) return;
+      if (!root.isConnected || this.mountId !== currentMountId) return;
 
       if (summary === 'LIMIT_REACHED') {
         metaNote.textContent = 'Daily free AI limit reached (showing offline Tier-0 summary)';
-        out.textContent = buildTier0QuestionSheet(metrics);
+        out.textContent = buildTier0QuestionSheet(metrics, inputs);
         ctx.licensing.openCheckout('pro');
         return;
       }
@@ -1028,13 +1344,26 @@ export const longevityDashboardModule = {
       verifyWithPyodideInBackground(inputs, metrics, runId);
 
       await ctx.vault.save('labs', { inputs, metrics, summary });
-      if (!root.isConnected) return;
+      if (!root.isConnected || this.mountId !== currentMountId) return;
       await renderTrendChart();
     };
 
     printBtn.onclick = () => window.print();
 
-    runLiveComputation({ schedulePyodide: false });
+    const scenarioListener = (e) => {
+      if (!root.isConnected || this.mountId !== currentMountId) return;
+      const key = extractPresetKey(e?.detail, 'longevity-dashboard');
+      if (key) applyPreset(key);
+    };
+    this._scenarioHandler = scenarioListener;
+    if (typeof window !== 'undefined') {
+      window.addEventListener('chb:scenario', scenarioListener);
+    }
+
+    const pendingScenario = extractPresetKey(ctx.consumeScenario?.('longevity-dashboard'), 'longevity-dashboard');
+    if (!pendingScenario || !applyPreset(pendingScenario)) {
+      applyPreset('optimal');
+    }
     renderTrendChart();
   }
 };

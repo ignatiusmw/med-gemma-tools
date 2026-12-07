@@ -1,3 +1,10 @@
+const VISIT_PRESETS = {
+  'bp-recheck':
+    'Doctor started Lisinopril 10mg daily in the morning, stop ibuprofen for joint aches, recheck BMP and potassium in 2 weeks, follow up in cardiology clinic in 6 weeks if home BP stays above 135/85.',
+  discharge:
+    'Discharged after mild dehydration. Continue Metformin 500mg twice daily with meals, hold hydrochlorothiazide for 5 days, schedule primary care follow-up in 7 days and repeat CMP lab work.'
+};
+
 export const visitRecorderModule = {
   meta: {
     id: 'visit-recorder',
@@ -13,6 +20,7 @@ export const visitRecorderModule = {
   analyserCtx: null,
   timerInterval: null,
   resizeObserver: null,
+  scenarioHandler: null,
   mountId: 0,
 
   render(root, ctx) {
@@ -22,12 +30,70 @@ export const visitRecorderModule = {
 
     root.innerHTML = `
       <style>
+        :where(.howto-disclosure) {
+          margin-bottom: 18px;
+          border-top: 1px solid var(--border, #d4dcd5);
+          border-bottom: 1px solid var(--border, #d4dcd5);
+        }
+        :where(.howto-disclosure summary) {
+          list-style: none;
+          cursor: pointer;
+          padding: 12px 2px;
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--ink, #10201b);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        :where(.howto-disclosure summary::-webkit-details-marker) {
+          display: none;
+        }
+        :where(.howto-disclosure summary::after) {
+          content: "+";
+          font-size: var(--text-body, 0.9375rem);
+          font-weight: 600;
+          color: var(--accent, #145c4b);
+          line-height: 1;
+        }
+        :where(.howto-disclosure[open] summary::after) {
+          content: "-";
+        }
+        :where(.howto-steps) {
+          margin: 0;
+          padding: 0 2px 14px 20px;
+          font-size: var(--text-body, 0.9375rem);
+          line-height: 1.6;
+          color: var(--muted, #42564f);
+          max-width: 65ch;
+        }
+        :where(.howto-steps li + li) {
+          margin-top: 4px;
+        }
+        :where(.preset-bar) {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px 18px;
+          padding: 10px 0 12px;
+          margin-bottom: 18px;
+          border-bottom: 1px solid var(--border, #d4dcd5);
+          font-size: var(--text-sm, 0.8125rem);
+          color: var(--muted, #42564f);
+        }
+        :where(.preset-bar-label) {
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--muted, #42564f);
+        }
         :where(.waveform-instrument) {
           background: var(--paper-2, #f0f3ee);
-          border: 1px solid var(--border, #d4dcd5);
-          border-radius: 10px;
+          border: none;
+          border-top: 1px solid var(--border, #d4dcd5);
+          border-bottom: 1px solid var(--border, #d4dcd5);
           padding: 14px 16px;
-          margin-bottom: 18px;
+          margin-top: 20px;
         }
         :where(.waveform-topbar) {
           display: flex;
@@ -61,8 +127,14 @@ export const visitRecorderModule = {
           height: 96px;
           border-radius: 8px;
           background: var(--forest-ink, #12211c);
-          border: 1px solid var(--border, #d4dcd5);
-          margin: 10px 0;
+          border: none;
+          margin: 10px 0 12px;
+        }
+        :where(.waveform-actions) {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 10px;
         }
         :where(.visit-action-cards) {
           padding: 0 0 14px;
@@ -141,6 +213,45 @@ export const visitRecorderModule = {
           text-decoration: line-through;
           color: var(--muted, #42564f);
         }
+        :where(.agency-callout) {
+          background: var(--accent-soft, #dfeee8);
+          border: none;
+          border-left: 3px solid var(--accent, #145c4b);
+          padding: 14px 16px;
+          margin: 0 0 16px;
+          max-width: none;
+          font-variant-numeric: tabular-nums;
+        }
+        :where(.agency-callout-head) {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin-bottom: 8px;
+        }
+        :where(.agency-callout-title) {
+          margin: 0;
+          font-size: var(--text-body, 0.9375rem);
+          font-weight: 600;
+          color: var(--ink, #10201b);
+        }
+        :where(.agency-callout-list) {
+          margin: 0;
+          padding-left: 18px;
+          font-size: var(--text-body, 0.9375rem);
+          line-height: 1.55;
+          color: var(--ink, #10201b);
+        }
+        :where(.agency-callout-list li + li) {
+          margin-top: 4px;
+        }
+        :where(.agency-callout-note) {
+          margin: 0;
+          font-size: var(--text-sm, 0.8125rem);
+          color: var(--muted, #42564f);
+          line-height: 1.5;
+        }
         @media (max-width: 720px) {
           :where(.visit-cards-grid) {
             grid-template-columns: 1fr;
@@ -153,19 +264,19 @@ export const visitRecorderModule = {
           <p class="module-desc no-print">Capture 16 kHz appointment audio or paste visit notes to build an interactive caregiver action plan locally.</p>
         </div>
 
-        <div class="waveform-instrument no-print">
-          <div class="waveform-topbar">
-            <span class="waveform-title">16 kHz local acoustic monitor</span>
-            <div class="waveform-telemetry">
-              <span class="meta-note" id="rec-status">${isPro ? 'Microphone capture stays 100% in your browser.' : 'Pro unlocks live 16 kHz audio capture.'}</span>
-              <span class="waveform-timer" id="rec-timer">00:00</span>
-            </div>
-          </div>
-          <canvas class="waveform-canvas" id="visit-waveform" aria-label="16 kHz acoustic waveform monitor"></canvas>
-          <div class="action-bar" style="margin-top:12px;">
-            <button type="button" class="btn btn-pro" id="rec-start">Record 16 kHz audio (Pro)</button>
-            <button type="button" class="btn btn-secondary" id="rec-stop" disabled>Stop and extract</button>
-          </div>
+        <details class="howto-disclosure no-print">
+          <summary>How to use Visit Recorder</summary>
+          <ol class="howto-steps">
+            <li>Paste after-visit notes or load a sample appointment below.</li>
+            <li>Extract structured medication changes, follow-up dates, and family updates.</li>
+            <li>Download an offline calendar reminder (.ics) or print the summary for loved ones.</li>
+          </ol>
+        </details>
+
+        <div class="preset-bar no-print" role="group" aria-label="Sample visit scenarios">
+          <span class="preset-bar-label">Sample visits:</span>
+          <button type="button" class="preset-link" data-preset="bp-recheck">New blood pressure med + lab recheck</button>
+          <button type="button" class="preset-link" data-preset="discharge">Hospital discharge follow-up</button>
         </div>
 
         <div class="field-group">
@@ -175,27 +286,42 @@ export const visitRecorderModule = {
 
         <div class="action-bar no-print">
           <button type="button" class="btn" id="parse-btn">Extract action plan</button>
-          <button type="button" class="btn btn-secondary" id="visit-sample-btn">Load sample note</button>
         </div>
-
-        ${isPro ? '' : `
-          <div class="upgrade-banner no-print" id="visit-upgrade-banner">
-            <span>Free tier includes instant offline note summaries and 2 local AI runs per day. Unlock Pro for live 16 kHz audio capture and unlimited runs.</span>
-            <button type="button" class="btn btn-pro" id="visit-upgrade-btn">Unlock Pro ($29 lifetime)</button>
-          </div>
-        `}
 
         <div class="output-section" id="visit-out-section" style="display:none;">
           <div class="output-toolbar no-print">
             <span class="meta-note" id="visit-out-meta">Visit action plan</span>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary" id="copy-caregiver-btn" style="display:none;">Copy for family</button>
-              <button type="button" class="btn btn-secondary" id="print-visit-btn" style="display:none;">Print summary</button>
+              <button type="button" class="btn-secondary" id="copy-caregiver-btn" style="display:none;">Copy for family</button>
+              <button type="button" class="btn-secondary" id="print-visit-btn" style="display:none;">Print summary</button>
             </div>
           </div>
           <div class="visit-action-cards no-print" id="visit-action-cards" style="display:none;"></div>
+          <div class="agency-callout no-print" id="visit-ics-callout" style="display:none;"></div>
           <pre class="output" id="visit-out"></pre>
         </div>
+
+        <div class="waveform-instrument no-print">
+          <div class="waveform-topbar">
+            <span class="waveform-title">16 kHz local acoustic monitor (Pro)</span>
+            <div class="waveform-telemetry">
+              <span class="meta-note" id="rec-status">${isPro ? 'Microphone capture stays 100% in your browser.' : 'Pro unlocks live 16 kHz audio capture.'}</span>
+              <span class="waveform-timer" id="rec-timer">00:00</span>
+            </div>
+          </div>
+          <canvas class="waveform-canvas" id="visit-waveform" aria-label="16 kHz acoustic waveform monitor"></canvas>
+          <div class="waveform-actions">
+            <button type="button" class="btn-secondary" id="rec-start">${isPro ? 'Record 16 kHz audio' : 'Record 16 kHz audio (Pro)'}</button>
+            <button type="button" class="btn-secondary" id="rec-stop" disabled>Stop and extract</button>
+          </div>
+        </div>
+
+        ${isPro ? '' : `
+          <div class="pro-inline-note no-print" id="visit-upgrade-banner">
+            <span>Free tier includes instant offline note extraction, checklists, and .ics calendar reminders. Pro ($29 lifetime) unlocks live 16 kHz audio capture.</span>
+            <button type="button" id="visit-upgrade-btn">Unlock Pro ($29 lifetime)</button>
+          </div>
+        `}
 
         <div class="print-footer">Prepared 100% offline with Consumer Health Bench (consumer-health-bench.pages.dev). Zero cloud storage and zero data sharing.</div>
         <div class="disclaimer no-print">Audio and notes never leave your browser. Organizational use only, not medical advice.</div>
@@ -206,6 +332,7 @@ export const visitRecorderModule = {
     const notesInput = root.querySelector('#visit-notes');
     const outSection = root.querySelector('#visit-out-section');
     const actionCardsWrap = root.querySelector('#visit-action-cards');
+    const icsCallout = root.querySelector('#visit-ics-callout');
     const out = root.querySelector('#visit-out');
     const outMeta = root.querySelector('#visit-out-meta');
     const copyBtn = root.querySelector('#copy-caregiver-btn');
@@ -215,7 +342,7 @@ export const visitRecorderModule = {
     const recStatus = root.querySelector('#rec-status');
     const recTimer = root.querySelector('#rec-timer');
     const upgradeBtn = root.querySelector('#visit-upgrade-btn');
-    const sampleBtn = root.querySelector('#visit-sample-btn');
+    const presetButtons = Array.from(root.querySelectorAll('.preset-bar [data-preset]'));
 
     if (upgradeBtn) {
       upgradeBtn.onclick = () => ctx.licensing.openCheckout('pro');
@@ -501,14 +628,120 @@ export const visitRecorderModule = {
       actionCardsWrap.style.display = 'block';
     };
 
+    const renderCalendarCallout = (notesText, summaryText) => {
+      const detected = extractFollowUpReminders(notesText || summaryText);
+      icsCallout.innerHTML = '';
+
+      const head = document.createElement('div');
+      head.className = 'agency-callout-head';
+
+      const heading = document.createElement('h3');
+      heading.className = 'agency-callout-title';
+      heading.textContent = detected.length
+        ? `Offline calendar reminders (${detected.length} detected)`
+        : 'Offline calendar reminder';
+
+      const exportBtn = document.createElement('button');
+      exportBtn.type = 'button';
+      exportBtn.className = 'btn-secondary';
+      exportBtn.id = 'ics-export-btn';
+      exportBtn.textContent = 'Download calendar reminder (.ics)';
+
+      head.appendChild(heading);
+      head.appendChild(exportBtn);
+      icsCallout.appendChild(head);
+
+      const remindersToExport = detected.length
+        ? detected
+        : [buildDefaultCheckInReminder()];
+
+      if (detected.length) {
+        const list = document.createElement('ul');
+        list.className = 'agency-callout-list';
+        for (const item of detected) {
+          const li = document.createElement('li');
+          li.textContent = `${item.displayDate} (${item.phrase}): ${item.summary}`;
+          list.appendChild(li);
+        }
+        icsCallout.appendChild(list);
+      } else {
+        const note = document.createElement('p');
+        note.className = 'agency-callout-note';
+        note.textContent =
+          `No relative timeframe (such as "in 2 weeks" or "in 7 days") was found in the notes. Export adds a default 7-day follow-up check-in (${remindersToExport[0].displayDate}) to your local calendar.`;
+        icsCallout.appendChild(note);
+      }
+
+      exportBtn.onclick = () => {
+        const icsContent = buildIcsCalendar(remindersToExport);
+        const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `visit-reminders-${formatDisplayDate(new Date())}.ics`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        const orig = exportBtn.textContent;
+        exportBtn.textContent = 'Calendar file downloaded';
+        setTimeout(() => {
+          if (exportBtn.isConnected) exportBtn.textContent = orig;
+        }, 1800);
+      };
+
+      icsCallout.style.display = 'block';
+    };
+
     const showOutput = (text, metaLabel, sourceNotes = '') => {
       outSection.style.display = 'block';
       out.textContent = text;
       outMeta.textContent = metaLabel;
-      copyBtn.style.display = 'inline-block';
-      printBtn.style.display = 'inline-block';
+      copyBtn.style.display = 'inline-flex';
+      printBtn.style.display = 'inline-flex';
       renderActionCards(sourceNotes, text);
+      renderCalendarCallout(sourceNotes, text);
     };
+
+    const applyPreset = (presetId) => {
+      const text = VISIT_PRESETS[presetId];
+      if (!text) return false;
+      for (const btn of presetButtons) {
+        btn.classList.toggle('is-active', btn.dataset.preset === presetId);
+      }
+      notesInput.value = text;
+      triggerScanSweep();
+      showOutput(buildVisitActionPlan(text), 'Sample visit action plan (offline)', text);
+      return true;
+    };
+
+    for (const btn of presetButtons) {
+      btn.addEventListener('click', () => {
+        applyPreset(btn.dataset.preset);
+      });
+    }
+
+    const initialScenario = ctx.consumeScenario?.(this.meta.id)
+      || (ctx.pendingScenario?.moduleId === this.meta.id ? ctx.pendingScenario.preset : null);
+    if (initialScenario) {
+      const id = typeof initialScenario === 'string'
+        ? initialScenario
+        : (initialScenario.preset || initialScenario.scenario || initialScenario.id || '');
+      applyPreset(id);
+    }
+
+    this.scenarioHandler = (event) => {
+      if (!root.isConnected || this.mountId !== currentMountId) return;
+      const detail = event?.detail || {};
+      const targetModule = detail.moduleId || detail.module || detail.target;
+      if (targetModule && targetModule !== this.meta.id) return;
+      const presetId = detail.preset || detail.scenario || detail.id || '';
+      if (VISIT_PRESETS[presetId]) {
+        applyPreset(presetId);
+      }
+    };
+    window.addEventListener('chb:scenario', this.scenarioHandler);
 
     drawRestingBaseline();
     if (typeof ResizeObserver === 'function') {
@@ -519,12 +752,6 @@ export const visitRecorderModule = {
       });
       this.resizeObserver.observe(canvas);
     }
-
-    sampleBtn.onclick = () => {
-      notesInput.value =
-        'Started Lisinopril 10 mg daily in the morning, stop ibuprofen, continue Metformin 500 mg twice daily with meals. Recheck BMP and blood pressure in 2 weeks, schedule eye exam in 3 months.';
-      notesInput.focus();
-    };
 
     startBtn.onclick = async () => {
       if (!ctx.licensing.isPro()) {
@@ -607,6 +834,7 @@ export const visitRecorderModule = {
 
           outSection.style.display = 'block';
           actionCardsWrap.style.display = 'none';
+          icsCallout.style.display = 'none';
           out.textContent = 'Processing 16 kHz audio locally...';
           outMeta.textContent = 'Local audio summary';
 
@@ -636,6 +864,7 @@ export const visitRecorderModule = {
           if (!root.isConnected || this.mountId !== currentMountId) return;
           outSection.style.display = 'block';
           actionCardsWrap.style.display = 'none';
+          icsCallout.style.display = 'none';
           out.textContent = `Could not process local audio: ${err.message || 'Unknown audio error.'}`;
           recStatus.textContent = 'Audio capture stopped.';
         } finally {
@@ -656,6 +885,7 @@ export const visitRecorderModule = {
       if (!notes) {
         outSection.style.display = 'block';
         actionCardsWrap.style.display = 'none';
+        icsCallout.style.display = 'none';
         out.textContent = 'Paste your visit notes or discharge instructions above, then click Extract action plan.';
         outMeta.textContent = 'Notes required';
         copyBtn.style.display = 'none';
@@ -726,6 +956,10 @@ export const visitRecorderModule = {
 
   onUnmount() {
     this.mountId += 1;
+    if (this.scenarioHandler) {
+      window.removeEventListener('chb:scenario', this.scenarioHandler);
+      this.scenarioHandler = null;
+    }
     if (this.resizeObserver) {
       try { this.resizeObserver.disconnect(); } catch {}
       this.resizeObserver = null;
@@ -733,6 +967,10 @@ export const visitRecorderModule = {
     this.cleanupMedia();
   }
 };
+
+function sanitizeDashes(text) {
+  return String(text || '').replace(/\u2014/g, ', ').replace(/\s\u2013\s/g, ', ').trim();
+}
 
 function splitVisitClauses(notes) {
   return String(notes || '')
@@ -754,11 +992,188 @@ function uniqueItems(items) {
   return out;
 }
 
+function addIntervalToDate(baseDate, count, unit) {
+  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+  const u = unit.toLowerCase();
+  if (u.startsWith('day')) {
+    d.setDate(d.getDate() + count);
+  } else if (u.startsWith('week')) {
+    d.setDate(d.getDate() + count * 7);
+  } else if (u.startsWith('month')) {
+    const targetMonth = d.getMonth() + count;
+    const targetDay = d.getDate();
+    d.setDate(1);
+    d.setMonth(targetMonth);
+    const daysInTargetMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(targetDay, daysInTargetMonth));
+  } else if (u.startsWith('year')) {
+    const targetYear = d.getFullYear() + count;
+    const targetMonth = d.getMonth();
+    const targetDay = d.getDate();
+    d.setDate(1);
+    d.setFullYear(targetYear, targetMonth, 1);
+    const daysInTargetMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(targetDay, daysInTargetMonth));
+  }
+  return d;
+}
+
+function formatDisplayDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatIcsDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}${m}${day}`;
+}
+
+function formatIcsTimestamp(d) {
+  return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function escapeIcsText(value) {
+  return String(value || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+const ICS_UTF8_ENCODER = new TextEncoder();
+
+function foldIcsLine(line) {
+  const str = String(line ?? '');
+  if (ICS_UTF8_ENCODER.encode(str).length <= 75) return str;
+
+  const chunks = [];
+  let current = '';
+  let currentBytes = 0;
+
+  for (const ch of str) {
+    const chBytes = ICS_UTF8_ENCODER.encode(ch).length;
+    if (currentBytes + chBytes > 75 && current.length > 0) {
+      chunks.push(current);
+      current = ` ${ch}`;
+      currentBytes = 1 + chBytes;
+    } else {
+      current += ch;
+      currentBytes += chBytes;
+    }
+  }
+  if (current.length > 0) {
+    chunks.push(current);
+  }
+  return chunks.join('\r\n');
+}
+
+function extractFollowUpReminders(rawText, referenceDate = new Date()) {
+  const clean = sanitizeDashes(rawText);
+  const clauses = splitVisitClauses(clean);
+  const reminders = [];
+  const seen = new Set();
+
+  const inIntervalRe = /\bin\s+(\d+)\s+(days?|weeks?|months?|years?)\b/i;
+  const holdIntervalRe = /\b(?:hold|pause|stop|wait|check)\b[^.;]*?\bfor\s+(\d+)\s+(days?|weeks?|months?)\b/i;
+
+  for (const clause of clauses) {
+    let match = clause.match(inIntervalRe);
+    let isHoldWindow = false;
+    if (!match) {
+      match = clause.match(holdIntervalRe);
+      isHoldWindow = Boolean(match);
+    }
+    if (!match) continue;
+
+    const count = parseInt(match[1], 10);
+    const unit = match[2];
+    if (!Number.isFinite(count) || count <= 0 || count > 3650) continue;
+
+    const targetDate = addIntervalToDate(referenceDate, count, unit);
+    const endDate = addIntervalToDate(targetDate, 1, 'day');
+    const summaryText = isHoldWindow
+      ? `Review medication hold: ${clause}`
+      : clause.charAt(0).toUpperCase() + clause.slice(1);
+    const dedupeKey = `${formatIcsDate(targetDate)}::${summaryText.toLowerCase()}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    reminders.push({
+      phrase: match[0],
+      summary: summaryText,
+      clause,
+      targetDate,
+      endDate,
+      icsStart: formatIcsDate(targetDate),
+      icsEnd: formatIcsDate(endDate),
+      displayDate: formatDisplayDate(targetDate)
+    });
+  }
+
+  return reminders;
+}
+
+function buildDefaultCheckInReminder(referenceDate = new Date()) {
+  const targetDate = addIntervalToDate(referenceDate, 7, 'days');
+  const endDate = addIntervalToDate(targetDate, 1, 'day');
+  return {
+    phrase: 'in 7 days',
+    summary: 'Follow up on visit action plan and confirm next appointment',
+    clause: 'Confirm medication changes and follow-up schedule with your clinic',
+    targetDate,
+    endDate,
+    icsStart: formatIcsDate(targetDate),
+    icsEnd: formatIcsDate(endDate),
+    displayDate: formatDisplayDate(targetDate)
+  };
+}
+
+function buildIcsCalendar(reminders) {
+  const stamp = formatIcsTimestamp(new Date());
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Consumer Health Bench//Offline Visit Reminder//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH'
+  ];
+
+  reminders.forEach((item, idx) => {
+    const uid = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? `${crypto.randomUUID()}@consumer-health-bench.local`
+      : `${Date.now()}-${idx}@consumer-health-bench.local`;
+    const desc = `${item.clause}. Prepared offline with Consumer Health Bench (consumer-health-bench.pages.dev). Confirm exact time with your care team.`;
+
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${item.icsStart}`,
+      `DTEND;VALUE=DATE:${item.icsEnd}`,
+      `SUMMARY:${escapeIcsText(item.summary)}`,
+      `DESCRIPTION:${escapeIcsText(desc)}`,
+      'BEGIN:VALARM',
+      'TRIGGER:-P1D',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escapeIcsText(item.summary)}`,
+      'END:VALARM',
+      'END:VEVENT'
+    );
+  });
+
+  lines.push('END:VCALENDAR');
+  return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
+}
+
 function extractVisitActionItems(notesText, summaryText) {
-  const cleanNotes = String(notesText || '').replace(/\u2014/g, ', ').replace(/\s\u2013\s/g, ', ').trim();
+  const cleanNotes = sanitizeDashes(notesText);
   const clauses = splitVisitClauses(cleanNotes);
 
-  const medRegex = /\b(mg|mcg|daily|twice|started|start|stop|stopped|continue|increase|increased|decrease|decreased|dose|dosage|tablet|capsule|refill|take|morning|evening|bedtime)\b/i;
+  const medRegex = /\b(mg|mcg|daily|twice|started|start|stop|stopped|continue|hold|increase|increased|decrease|decreased|dose|dosage|tablet|capsule|refill|take|morning|evening|bedtime)\b/i;
   const followUpRegex = /\b(weeks?|months?|days?|recheck|follow[- ]?up|labs?|bmp|cmp|a1c|cbc|panel|appointment|return|visit|imaging|ultrasound|retest|exam|schedule)\b/i;
 
   let medications = uniqueItems(clauses.filter((c) => medRegex.test(c)));
@@ -794,10 +1209,10 @@ function extractVisitActionItems(notesText, summaryText) {
 }
 
 function buildVisitActionPlan(rawNotes) {
-  const cleanNotes = rawNotes.replace(/\u2014/g, ', ').replace(/\s\u2013\s/g, ', ').trim();
+  const cleanNotes = sanitizeDashes(rawNotes);
   const clauses = splitVisitClauses(cleanNotes);
 
-  const medRegex = /\b(mg|mcg|daily|twice|started|start|stop|stopped|continue|increase|increased|decrease|decreased|dose|dosage|tablet|capsule|refill|take|morning|evening|bedtime)\b/i;
+  const medRegex = /\b(mg|mcg|daily|twice|started|start|stop|stopped|continue|hold|increase|increased|decrease|decreased|dose|dosage|tablet|capsule|refill|take|morning|evening|bedtime)\b/i;
   const followUpRegex = /\b(weeks?|months?|days?|recheck|follow[- ]?up|labs?|bmp|cmp|a1c|cbc|panel|appointment|return|visit|imaging|ultrasound|retest|exam|schedule)\b/i;
 
   const medNotes = uniqueItems(clauses.filter((c) => medRegex.test(c)));
@@ -826,7 +1241,7 @@ function buildVisitActionPlan(rawNotes) {
     : 'Visit notes saved locally. Review the medication and follow-up sections above with your family caregiver.';
 
   const lines = [
-    `Visit action plan (${new Date().toISOString().slice(0, 10)})`,
+    `Visit action plan (${formatDisplayDate(new Date())})`,
     '',
     '1. Medication notes',
     ...(medNotes.length

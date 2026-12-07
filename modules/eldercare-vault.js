@@ -1,10 +1,93 @@
 const STYLE_ID = 'chb-eldercare-vault-styles';
 
+const MED_PRESETS = {
+  'post-surgery': [
+    'Tylenol Extra Strength 500mg - every 6 hrs',
+    'Percocet 5/325mg (Acetaminophen) - PRN',
+    'Atorvastatin 20mg - bedtime'
+  ].join('\n'),
+  polypharmacy: [
+    'Levothyroxine 50mcg - morning',
+    'Calcium Carbonate 500mg - morning',
+    'Advil PM 200mg - bedtime',
+    'Naproxen 220mg - twice daily',
+    'Benadryl 25mg - PRN'
+  ].join('\n')
+};
+
 function injectScopedStyles() {
   if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
+    #eldercare-vault-panel .howto-disclosure {
+      border: none;
+      border-top: 1px solid var(--border, #d4dcd5);
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      padding: 12px 0;
+      margin-bottom: 16px;
+      background: transparent;
+    }
+    #eldercare-vault-panel .howto-disclosure summary {
+      cursor: pointer;
+      font-family: var(--font-ui);
+      font-size: var(--text-sm, 0.8125rem);
+      font-weight: 600;
+      color: var(--ink, #10201b);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #eldercare-vault-panel .howto-disclosure summary::-webkit-details-marker {
+      display: none;
+    }
+    #eldercare-vault-panel .howto-steps {
+      margin: 10px 0 2px;
+      padding-left: 20px;
+      font-size: var(--text-sm, 0.8125rem);
+      color: var(--muted, #42564f);
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #eldercare-vault-panel .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 10px 0;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      font-size: var(--text-sm, 0.8125rem);
+      color: var(--muted, #42564f);
+    }
+    #eldercare-vault-panel .preset-bar-label {
+      font-weight: 600;
+      color: var(--ink, #10201b);
+    }
+    #eldercare-vault-panel .preset-link {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      font-family: var(--font-ui);
+      font-size: var(--text-sm, 0.8125rem);
+      font-weight: 600;
+      color: var(--accent, #145c4b);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    #eldercare-vault-panel .preset-link:hover {
+      color: var(--accent-hover, #0d4538);
+    }
+    #eldercare-vault-panel .preset-link.is-active {
+      color: var(--ink, #10201b);
+      text-decoration-thickness: 2px;
+    }
     #eldercare-vault-panel .med-inputs-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
@@ -14,7 +97,7 @@ function injectScopedStyles() {
     #eldercare-vault-panel .dropzone {
       position: relative;
       border: 1.5px dashed var(--border, #d4dcd5);
-      border-radius: 10px;
+      border-radius: 8px;
       background: var(--paper-2, #f0f3ee);
       padding: 16px;
       min-height: 112px;
@@ -55,10 +138,13 @@ function injectScopedStyles() {
     }
     #eldercare-vault-panel .conflict-alert {
       background: var(--danger-soft, #faeaea);
-      border: 1px solid #eababa;
-      border-left: 4px solid var(--danger, #a62626);
-      border-radius: 10px;
-      padding: 14px 16px;
+      border: none;
+      border-top: 1px solid #eababa;
+      border-bottom: 1px solid #eababa;
+      border-left: 3px solid var(--danger, #a62626);
+      border-radius: 0;
+      padding: 12px 16px;
+      margin: 0;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -83,12 +169,47 @@ function injectScopedStyles() {
     }
     #eldercare-vault-panel .conflict-clear {
       background: var(--accent-soft, #dfeee8);
-      border: 1px solid #b5d8cb;
-      border-left: 4px solid var(--accent, #145c4b);
-      border-radius: 10px;
+      border: none;
+      border-top: 1px solid #b5d8cb;
+      border-bottom: 1px solid #b5d8cb;
+      border-left: 3px solid var(--accent, #145c4b);
+      border-radius: 0;
       padding: 12px 16px;
       font-size: var(--text-sm, 0.8125rem);
       color: var(--ink, #10201b);
+    }
+    #eldercare-vault-panel .agency-callout {
+      margin-top: 14px;
+      background: var(--paper-2, #f0f3ee);
+      border: none;
+      border-top: 1px solid var(--border, #d4dcd5);
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #eldercare-vault-panel .agency-callout-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #eldercare-vault-panel .agency-callout-title {
+      font-size: var(--text-sm, 0.8125rem);
+      font-weight: 700;
+      color: var(--ink, #10201b);
+    }
+    #eldercare-vault-panel .agency-question-list {
+      margin: 2px 0 0;
+      padding-left: 20px;
+      font-size: var(--text-sm, 0.8125rem);
+      color: var(--ink, #10201b);
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     #eldercare-vault-panel .timeline-grid {
       display: grid;
@@ -99,7 +220,9 @@ function injectScopedStyles() {
     #eldercare-vault-panel .timeline-col {
       background: var(--paper-2, #f0f3ee);
       border: none;
-      border-radius: 8px;
+      border-top: 1px solid var(--border, #d4dcd5);
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      border-radius: 0;
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
@@ -146,10 +269,18 @@ function injectScopedStyles() {
       padding-bottom: 0;
     }
     #eldercare-vault-panel .timeline-med-card.has-conflict {
+      border: none;
       border-left: 3px solid var(--danger, #a62626);
-      border-bottom: none;
       background: var(--danger-soft, #faeaea);
-      border-radius: 4px;
+      border-radius: 0;
+      padding: 8px 10px;
+      margin: 4px 0;
+    }
+    #eldercare-vault-panel .timeline-med-card.has-spacing {
+      border: none;
+      border-left: 3px solid var(--pro, #a85513);
+      background: var(--pro-soft, #f8ece0);
+      border-radius: 0;
       padding: 8px 10px;
       margin: 4px 0;
     }
@@ -157,6 +288,11 @@ function injectScopedStyles() {
       font-size: var(--text-sm, 0.8125rem);
       font-weight: 600;
       color: var(--danger, #a62626);
+    }
+    #eldercare-vault-panel .timeline-med-spacing {
+      font-size: var(--text-sm, 0.8125rem);
+      font-weight: 600;
+      color: var(--pro, #a85513);
     }
     #eldercare-vault-panel .timeline-empty {
       font-size: var(--text-sm, 0.8125rem);
@@ -167,7 +303,9 @@ function injectScopedStyles() {
       margin-top: 12px;
       background: var(--paper-2, #f0f3ee);
       border: none;
-      border-radius: 8px;
+      border-top: 1px solid var(--border, #d4dcd5);
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      border-radius: 0;
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
@@ -182,9 +320,33 @@ function injectScopedStyles() {
       border-bottom: 1px solid var(--border, #d4dcd5);
       padding: 8px 0;
     }
-    #eldercare-vault-panel .prn-items .timeline-med-card.has-conflict {
+    #eldercare-vault-panel .prn-items .timeline-med-card.has-conflict,
+    #eldercare-vault-panel .prn-items .timeline-med-card.has-spacing {
       border-bottom: none;
       padding: 8px 10px;
+    }
+    #eldercare-vault-panel .pro-inline-note {
+      margin-top: 16px;
+      background: var(--pro-soft, #f8ece0);
+      border: none;
+      border-top: 1px solid #ebc9a5;
+      border-bottom: 1px solid #ebc9a5;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: var(--text-sm, 0.8125rem);
+      color: var(--ink, #10201b);
+      line-height: 1.5;
+    }
+    #eldercare-vault-panel pre.output {
+      border: none;
+      border-top: 1px solid var(--border, #d4dcd5);
+      border-bottom: 1px solid var(--border, #d4dcd5);
+      border-radius: 0;
+      font-family: var(--font-ui);
     }
     @keyframes chb-alert-enter {
       from {
@@ -210,13 +372,15 @@ function injectScopedStyles() {
       }
     }
     @media print {
-      #eldercare-vault-panel .med-inputs-grid {
+      #eldercare-vault-panel .med-inputs-grid,
+      #eldercare-vault-panel .pro-inline-note {
         display: none !important;
       }
       #eldercare-vault-panel .timeline-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      #eldercare-vault-panel .conflict-alert {
+      #eldercare-vault-panel .conflict-alert,
+      #eldercare-vault-panel .agency-callout {
         break-inside: avoid;
       }
     }
@@ -242,32 +406,36 @@ const OVERLAP_RULES = [
   }
 ];
 
-function scanMedOverlaps(text) {
-  const lines = String(text || '')
-    .split('\n')
-    .map(l => l.trim())
-    .filter(Boolean);
-
-  const flags = [];
-  const lineConflicts = new Map();
-
-  for (const rule of OVERLAP_RULES) {
-    const matchedLines = lines.filter(line => rule.regex.test(line));
-    if (matchedLines.length >= 2) {
-      flags.push({
-        ingredient: rule.ingredient,
-        matches: matchedLines,
-        guidance: rule.guidance,
-        message: `Potential duplicate ${rule.ingredient} detected across ${matchedLines.length} entries (${matchedLines.join('; ')}). ${rule.guidance}`
-      });
-      for (const matched of matchedLines) {
-        const list = lineConflicts.get(matched) || [];
-        list.push(rule.ingredient);
-        lineConflicts.set(matched, list);
-      }
-    }
+const SPACING_RULES = [
+  {
+    label: 'Thyroid hormone and mineral absorption spacing',
+    drugRegex: /\b(?:levothyroxine|synthroid|liothyronine|armour\s+thyroid|np\s+thyroid)\b/i,
+    binderRegex: /\b(?:calcium|iron|ferrous|magnesium|multivitamin|tums|sucralfate|aluminum|zinc)\b/i,
+    question: 'Ask pharmacist about spacing thyroid medication 4 hours away from calcium, iron, or magnesium.'
+  },
+  {
+    label: 'Antibiotic and mineral absorption spacing',
+    drugRegex: /\b(?:ciprofloxacin|levofloxacin|moxifloxacin|doxycycline|minocycline|tetracycline)\b/i,
+    binderRegex: /\b(?:calcium|iron|ferrous|magnesium|multivitamin|tums|zinc|sucralfate)\b/i,
+    question: 'Ask pharmacist about spacing this antibiotic 2 to 4 hours apart from calcium, iron, zinc, or magnesium.'
+  },
+  {
+    label: 'Bisphosphonate empty-stomach spacing',
+    drugRegex: /\b(?:alendronate|fosamax|risedronate|ibandronate)\b/i,
+    binderRegex: /\b(?:calcium|iron|ferrous|magnesium|multivitamin|tums)\b/i,
+    question: 'Ask pharmacist about taking bone medication with plain water first thing in the morning, separated from calcium and other pills.'
   }
-  return { lines, flags, lineConflicts };
+];
+
+function extractPresetKey(payload, moduleId) {
+  if (!payload) return null;
+  if (typeof payload === 'string') return payload;
+  if (typeof payload === 'object') {
+    if (payload.moduleId && payload.moduleId !== moduleId) return null;
+    if (payload.module && payload.module !== moduleId) return null;
+    return payload.preset || payload.presetId || payload.scenario || payload.scenarioId || payload.key || null;
+  }
+  return null;
 }
 
 function bucketMedications(lines) {
@@ -318,18 +486,114 @@ function bucketMedications(lines) {
   return buckets;
 }
 
-function buildTier0FridgeSchedule(text) {
-  const { lines, flags } = scanMedOverlaps(text);
+function scanMedOverlaps(text) {
+  const lines = String(text || '')
+    .split('\n')
+    .map(l => l.trim())
+    .filter(Boolean);
+
+  const flags = [];
+  const lineConflicts = new Map();
+
+  for (const rule of OVERLAP_RULES) {
+    const matchedLines = lines.filter(line => rule.regex.test(line));
+    if (matchedLines.length >= 2) {
+      flags.push({
+        ingredient: rule.ingredient,
+        matches: matchedLines,
+        guidance: rule.guidance,
+        message: `Potential duplicate ${rule.ingredient} detected across ${matchedLines.length} entries (${matchedLines.join('; ')}). ${rule.guidance}`
+      });
+      for (const matched of matchedLines) {
+        const list = lineConflicts.get(matched) || [];
+        list.push(rule.ingredient);
+        lineConflicts.set(matched, list);
+      }
+    }
+  }
+
   const buckets = bucketMedications(lines);
+  const slotEntries = ['Morning', 'Afternoon', 'Evening', 'Bedtime'].map(slot => ({
+    slot,
+    items: buckets[slot]
+  }));
+
+  const spacingTraps = [];
+  const lineSpacingNotes = new Map();
+
+  for (const rule of SPACING_RULES) {
+    const drugLines = lines.filter(line => rule.drugRegex.test(line));
+    const binderLines = lines.filter(line => rule.binderRegex.test(line));
+    if (drugLines.length > 0 && binderLines.length > 0) {
+      const sameWindowSlots = slotEntries
+        .filter(s => s.items.some(l => rule.drugRegex.test(l)) && s.items.some(l => rule.binderRegex.test(l)))
+        .map(s => s.slot);
+
+      const windowNote = sameWindowSlots.length
+        ? `Both appear in the ${sameWindowSlots.join(' / ')} window`
+        : 'Both appear in the daily regimen';
+
+      spacingTraps.push({
+        label: rule.label,
+        drugs: drugLines,
+        binders: binderLines,
+        windowNote,
+        question: `${windowNote} (${drugLines.join(', ')} with ${binderLines.join(', ')}): ${rule.question}`
+      });
+
+      for (const line of [...drugLines, ...binderLines]) {
+        lineSpacingNotes.set(line, rule.question);
+      }
+    }
+  }
+
+  return { lines, flags, lineConflicts, buckets, spacingTraps, lineSpacingNotes };
+}
+
+function buildPharmacistQuestions({ lines, flags, spacingTraps }) {
+  const questions = [];
+
+  for (const trap of spacingTraps) {
+    questions.push(trap.question);
+  }
+  for (const flag of flags) {
+    questions.push(
+      `Duplicate ${flag.ingredient} check (${flag.matches.join('; ')}): ${flag.guidance}`
+    );
+  }
+
+  if (questions.length === 0 && lines.length > 0) {
+    questions.push(
+      'Please verify whether any medications on this list need empty-stomach timing, food, or separation from calcium, iron, or magnesium supplements.'
+    );
+    questions.push(
+      'Are any prescriptions or over-the-counter items on this list eligible for simplification or once-daily synchronization?'
+    );
+  } else if (lines.length === 0) {
+    questions.push('Add medications above to generate tailored pharmacist spacing and safety verification questions.');
+  } else {
+    questions.push('Confirm total daily milligram limits and whether any extended-release tablets must never be split or crushed.');
+  }
+
+  return questions;
+}
+
+function buildTier0FridgeSchedule(text) {
+  const { lines, flags, buckets, spacingTraps } = scanMedOverlaps(text);
 
   const formatBucket = (name) => {
     const entries = buckets[name];
     return `${name}:\n${entries.length ? entries.map(e => `  [ ] ${e}`).join('\n') : '  None listed'}`;
   };
 
-  const alertSection = flags.length
-    ? ['Pharmacist verification alerts:', ...flags.map(f => `- ${f.message}`)].join('\n')
-    : 'Pharmacist verification alerts:\n- No common Acetaminophen, NSAID, or sedating antihistamine duplicates flagged in quick scan. Still confirm timing and food requirements with your pharmacist.';
+  const alertItems = [
+    ...flags.map(f => `- ${f.message}`),
+    ...spacingTraps.map(t => `- Absorption spacing check: ${t.question}`)
+  ];
+
+  const alertSection = alertItems.length
+    ? ['Pharmacist verification alerts:', ...alertItems].join('\n')
+    : 'Pharmacist verification alerts:\n- No common Acetaminophen, NSAID, sedating antihistamine duplicates, or drug-mineral spacing traps flagged in quick scan. Still confirm timing and food requirements with your pharmacist.';
 
   return [
     'Caregiver daily medication schedule',
@@ -353,23 +617,74 @@ function buildTier0FridgeSchedule(text) {
   ].join('\n');
 }
 
+async function copyTextSafely(text) {
+  if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    await navigator.clipboard.writeText(text);
+    return true;
+  }
+  if (typeof document !== 'undefined') {
+    const tmp = document.createElement('textarea');
+    tmp.value = text;
+    tmp.setAttribute('readonly', '');
+    tmp.style.position = 'fixed';
+    tmp.style.opacity = '0';
+    document.body.appendChild(tmp);
+    tmp.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(tmp);
+    return ok;
+  }
+  return false;
+}
+
 export const eldercareVaultModule = {
   meta: {
     id: 'eldercare-vault',
     title: 'ElderCare Med Vault',
-    subtitle: 'Detect hidden duplicate active ingredients and organize a clear, large-font caregiver schedule.',
+    subtitle: 'Detect hidden duplicate ingredients, flag absorption spacing traps, and organize a clear caregiver schedule.',
     backdrop: 'bill',
     isPro: true
   },
+  mountId: 0,
+  _scenarioHandler: null,
+  _copyResetTimer: null,
+  onUnmount() {
+    this.mountId += 1;
+    if (typeof window !== 'undefined' && this._scenarioHandler) {
+      window.removeEventListener('chb:scenario', this._scenarioHandler);
+      this._scenarioHandler = null;
+    }
+    if (this._copyResetTimer !== null) {
+      clearTimeout(this._copyResetTimer);
+      this._copyResetTimer = null;
+    }
+  },
   render(root, ctx) {
+    this.onUnmount();
+    const currentMountId = ++this.mountId;
     injectScopedStyles();
 
     root.innerHTML = `
       <section class="module-panel" id="eldercare-vault-panel">
         <header class="module-header">
           <h2>ElderCare medication and discharge organizer</h2>
-          <p class="module-desc no-print">Instant free duplicate active-ingredient check for hidden Acetaminophen, NSAID, and sedating antihistamine overlaps. Unlock Pro for pill-bottle camera scanning and large-font fridge-ready schedules.</p>
+          <p class="module-desc no-print">Instant free duplicate active-ingredient check plus drug-mineral absorption spacing checks. Unlock Pro for pill-bottle camera scanning and large-font fridge-ready schedules.</p>
         </header>
+
+        <details class="howto-disclosure no-print">
+          <summary>How to use this caregiver medication organizer</summary>
+          <ol class="howto-steps">
+            <li>Type or paste prescriptions, over-the-counter drugs, and supplements (one per line), or load a sample regimen below.</li>
+            <li>Review hidden active-ingredient duplicates, absorption spacing checks, and the 4-slot daily timeline.</li>
+            <li>Copy the pharmacist verification questions before pickup, or print the large-type schedule for the refrigerator.</li>
+          </ol>
+        </details>
+
+        <div class="preset-bar no-print" aria-label="Caregiver medication presets">
+          <span class="preset-bar-label">Caregiver samples:</span>
+          <button type="button" class="preset-link" data-preset="post-surgery">Post-surgery hidden acetaminophen</button>
+          <button type="button" class="preset-link" data-preset="polypharmacy">Senior polypharmacy &amp; timing check</button>
+        </div>
 
         <div class="med-inputs-grid no-print">
           <div class="field-group" style="margin-bottom:0;">
@@ -390,13 +705,26 @@ Atorvastatin 20mg - bedtime</textarea>
         </div>
 
         <div class="action-bar no-print">
-          <button type="button" class="btn" id="free-med-btn">Instant duplicate ingredient check</button>
-          <button type="button" class="btn btn-pro" id="pro-med-btn">Build fridge schedule (Pro)</button>
+          <button type="button" class="btn" id="free-med-btn">Check overlaps and update timeline</button>
         </div>
 
         <div class="med-alerts-stack" id="med-alerts" aria-live="polite"></div>
+
+        <div class="agency-callout" id="med-agency-callout" aria-live="polite">
+          <div class="agency-callout-head">
+            <span class="agency-callout-title">Pharmacist absorption and verification questions</span>
+            <button type="button" class="btn-secondary no-print" id="copy-med-questions-btn">Copy pharmacist verification questions</button>
+          </div>
+          <ol class="agency-question-list" id="med-question-list"></ol>
+        </div>
+
         <div class="timeline-grid" id="med-timeline" aria-label="Daily medication timeline"></div>
         <div class="prn-strip" id="med-prn-strip" aria-label="As-needed medications"></div>
+
+        <div class="pro-inline-note no-print">
+          <span>Have pill-bottle photos or want a custom MedGemma 2 E4B normalized fridge schedule?</span>
+          <button type="button" id="pro-med-btn">Build fridge schedule (Pro)</button>
+        </div>
 
         <div class="output-section med-schedule-print" id="med-out-wrap" style="display:none;">
           <div class="output-toolbar no-print">
@@ -407,7 +735,7 @@ Atorvastatin 20mg - bedtime</textarea>
         </div>
 
         <div class="print-footer">Prepared 100% offline with Consumer Health Bench (consumer-health-bench.pages.dev). Zero cloud storage and zero data sharing.</div>
-        <div class="disclaimer no-print">Caregiver organization tool. Confirm all medication doses and active ingredients with a licensed pharmacist.</div>
+        <div class="disclaimer no-print">Caregiver organization tool. Confirm all medication doses, spacing windows, and active ingredients with a licensed pharmacist.</div>
       </section>
     `;
 
@@ -416,22 +744,32 @@ Atorvastatin 20mg - bedtime</textarea>
     const dropzone = root.querySelector('#med-dropzone');
     const fileStatus = root.querySelector('#med-file-status');
     const alertsEl = root.querySelector('#med-alerts');
+    const questionListEl = root.querySelector('#med-question-list');
+    const copyQuestionsBtn = root.querySelector('#copy-med-questions-btn');
     const timelineEl = root.querySelector('#med-timeline');
     const prnStripEl = root.querySelector('#med-prn-strip');
     const outWrap = root.querySelector('#med-out-wrap');
     const out = root.querySelector('#med-out');
     const metaNote = root.querySelector('#med-meta-note');
     const printBtn = root.querySelector('#print-med-btn');
+    const presetLinks = Array.from(root.querySelectorAll('.preset-link[data-preset]'));
 
     let droppedFile = null;
     let proScheduleGenerated = false;
+    let latestQuestionsText = '';
 
-    const createMedCard = (entryText, lineConflicts) => {
+    const createMedCard = (entryText, lineConflicts, lineSpacingNotes) => {
       const card = document.createElement('div');
       const conflicts = lineConflicts.get(entryText) || [];
-      card.className = conflicts.length
-        ? 'timeline-med-card has-conflict'
-        : 'timeline-med-card';
+      const spacingNote = lineSpacingNotes.get(entryText) || '';
+
+      if (conflicts.length) {
+        card.className = 'timeline-med-card has-conflict';
+      } else if (spacingNote) {
+        card.className = 'timeline-med-card has-spacing';
+      } else {
+        card.className = 'timeline-med-card';
+      }
 
       const nameEl = document.createElement('span');
       nameEl.textContent = entryText;
@@ -443,13 +781,19 @@ Atorvastatin 20mg - bedtime</textarea>
         flagEl.textContent = `Overlap alert: ${conflicts.join(', ')}`;
         card.appendChild(flagEl);
       }
+      if (spacingNote) {
+        const spaceEl = document.createElement('span');
+        spaceEl.className = 'timeline-med-spacing';
+        spaceEl.textContent = 'Spacing check: separate from minerals';
+        card.appendChild(spaceEl);
+      }
       return card;
     };
 
     const renderTimelineAndAlerts = ({ updatePrintable = true } = {}) => {
       const text = textarea.value;
-      const { lines, flags, lineConflicts } = scanMedOverlaps(text);
-      const buckets = bucketMedications(lines);
+      const scan = scanMedOverlaps(text);
+      const { lines, flags, lineConflicts, buckets, spacingTraps, lineSpacingNotes } = scan;
 
       // 1. Render conflict alert banners
       alertsEl.textContent = '';
@@ -485,12 +829,30 @@ Atorvastatin 20mg - bedtime</textarea>
         clearBanner.className = 'conflict-clear';
         clearBanner.textContent =
           lines.length > 0
-            ? 'No duplicate Acetaminophen, NSAID, or sedating antihistamine overlaps detected in quick scan. Still confirm timing with your pharmacist.'
-            : 'Add medications above (one per line) to check for hidden duplicate active ingredients.';
+            ? spacingTraps.length > 0
+              ? 'No duplicate Acetaminophen, NSAID, or sedating antihistamine overlaps found, but an absorption spacing check is flagged below.'
+              : 'No duplicate Acetaminophen, NSAID, or sedating antihistamine overlaps detected in quick scan. Still confirm timing with your pharmacist.'
+            : 'Add medications above (one per line) to check for hidden duplicate active ingredients and absorption timing traps.';
         alertsEl.appendChild(clearBanner);
       }
 
-      // 2. Render 4-slot Day Timeline (Morning, Afternoon, Evening, Bedtime)
+      // 2. Render free pharmacist absorption & verification callout
+      const questions = buildPharmacistQuestions(scan);
+      questionListEl.textContent = '';
+      questions.forEach(q => {
+        const li = document.createElement('li');
+        li.textContent = q;
+        questionListEl.appendChild(li);
+      });
+      latestQuestionsText = [
+        'Pharmacist medication verification questions',
+        ...questions.map((q, idx) => `${idx + 1}. ${q}`),
+        '',
+        'Current medication list:',
+        ...lines.map(l => `- ${l}`)
+      ].join('\n');
+
+      // 3. Render 4-slot Day Timeline (Morning, Afternoon, Evening, Bedtime)
       timelineEl.textContent = '';
       ['Morning', 'Afternoon', 'Evening', 'Bedtime'].forEach(slotName => {
         const col = document.createElement('div');
@@ -519,14 +881,14 @@ Atorvastatin 20mg - bedtime</textarea>
           col.appendChild(empty);
         } else {
           entries.forEach(entryText => {
-            col.appendChild(createMedCard(entryText, lineConflicts));
+            col.appendChild(createMedCard(entryText, lineConflicts, lineSpacingNotes));
           });
         }
 
         timelineEl.appendChild(col);
       });
 
-      // 3. Render As-Needed strip below
+      // 4. Render As-Needed strip below
       prnStripEl.textContent = '';
       const prnEntries = buckets['As-Needed'];
 
@@ -554,18 +916,29 @@ Atorvastatin 20mg - bedtime</textarea>
         const prnItems = document.createElement('div');
         prnItems.className = 'prn-items';
         prnEntries.forEach(entryText => {
-          prnItems.appendChild(createMedCard(entryText, lineConflicts));
+          prnItems.appendChild(createMedCard(entryText, lineConflicts, lineSpacingNotes));
         });
         prnStripEl.appendChild(prnItems);
       }
 
-      // 4. Update printable schedule output if in Tier-0 mode
+      // 5. Update printable schedule output if in Tier-0 mode
       if (updatePrintable && !proScheduleGenerated) {
         outWrap.style.display = 'block';
         printBtn.style.display = 'inline-block';
         metaNote.textContent = `Checked ${lines.length} medication entries locally (Tier-0)`;
         out.textContent = buildTier0FridgeSchedule(text);
       }
+    };
+
+    const applyPreset = (presetKey) => {
+      if (!presetKey || !MED_PRESETS[presetKey]) return false;
+      proScheduleGenerated = false;
+      textarea.value = MED_PRESETS[presetKey];
+      presetLinks.forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.preset === presetKey);
+      });
+      renderTimelineAndAlerts({ updatePrintable: true });
+      return true;
     };
 
     const updateFileStatus = (file) => {
@@ -604,23 +977,48 @@ Atorvastatin 20mg - bedtime</textarea>
     });
 
     textarea.addEventListener('input', () => {
+      presetLinks.forEach(btn => btn.classList.remove('is-active'));
       proScheduleGenerated = false;
       renderTimelineAndAlerts({ updatePrintable: true });
     });
 
+    presetLinks.forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyPreset(btn.dataset.preset);
+      });
+    });
+
+    copyQuestionsBtn.onclick = async () => {
+      const ok = await copyTextSafely(latestQuestionsText);
+      if (!root.isConnected || this.mountId !== currentMountId) return;
+      if (this._copyResetTimer !== null) {
+        clearTimeout(this._copyResetTimer);
+      }
+      copyQuestionsBtn.textContent = ok ? 'Copied pharmacist questions' : 'Copy unavailable';
+      this._copyResetTimer = setTimeout(() => {
+        this._copyResetTimer = null;
+        if (!root.isConnected || this.mountId !== currentMountId) return;
+        copyQuestionsBtn.textContent = 'Copy pharmacist verification questions';
+      }, 2000);
+    };
+
     root.querySelector('#free-med-btn').onclick = () => {
       proScheduleGenerated = false;
       renderTimelineAndAlerts({ updatePrintable: false });
-      const { lines, flags } = scanMedOverlaps(textarea.value);
+      const { lines, flags, spacingTraps } = scanMedOverlaps(textarea.value);
       outWrap.style.display = 'block';
       printBtn.style.display = 'inline-block';
       metaNote.textContent = `Checked ${lines.length} medication entries locally (Tier-0)`;
+      const alertLines = [
+        ...flags.map(f => `- ${f.message}`),
+        ...spacingTraps.map(t => `- Absorption spacing: ${t.question}`)
+      ];
       out.textContent = [
-        'Instant medication overlap check',
+        'Instant medication overlap and spacing check',
         `Entries scanned: ${lines.length}`,
-        flags.length
-          ? flags.map(f => `- ${f.message}`).join('\n')
-          : 'No duplicate Acetaminophen, NSAID, or sedating antihistamine overlaps detected in quick scan. Run Pro schedule builder for full active-ingredient organization.',
+        alertLines.length
+          ? alertLines.join('\n')
+          : 'No duplicate Acetaminophen, NSAID, sedating antihistamine overlaps, or drug-mineral spacing traps detected in quick scan.',
         '',
         buildTier0FridgeSchedule(textarea.value)
       ].join('\n');
@@ -638,9 +1036,9 @@ Atorvastatin 20mg - bedtime</textarea>
       if (file) {
         try {
           images = [await ctx.preprocessImage(file)];
-          if (!root.isConnected) return;
+          if (!root.isConnected || this.mountId !== currentMountId) return;
         } catch {
-          if (!root.isConnected) return;
+          if (!root.isConnected || this.mountId !== currentMountId) return;
           outWrap.style.display = 'block';
           metaNote.textContent = 'Image read error';
           out.textContent = 'Could not read the selected photo. Please choose a valid JPEG, PNG, or WebP image.';
@@ -657,12 +1055,12 @@ Atorvastatin 20mg - bedtime</textarea>
 
       const schedule = await ctx.inference.generate({
         systemPrompt:
-          'Normalize brand and generic active ingredients, flag overlaps, and build a clear Morning, Afternoon, Evening, Bedtime, and As-Needed refrigerator schedule with pharmacist verification notes. Use sentence-case headings and zero em-dashes.',
+          'Normalize brand and generic active ingredients, flag overlaps and absorption spacing issues, and build a clear Morning, Afternoon, Evening, Bedtime, and As-Needed refrigerator schedule with pharmacist verification notes. Use sentence-case headings and zero em-dashes.',
         userPrompt: medText,
         images,
         tier0Fallback: () => buildTier0FridgeSchedule(medText)
       });
-      if (!root.isConnected) return;
+      if (!root.isConnected || this.mountId !== currentMountId) return;
 
       if (schedule === 'LIMIT_REACHED') {
         metaNote.textContent = 'Daily free AI limit reached (showing offline Tier-0 schedule)';
@@ -674,12 +1072,25 @@ Atorvastatin 20mg - bedtime</textarea>
       out.textContent = schedule;
       metaNote.textContent = 'Fridge-ready schedule ready for large-font printing';
       await ctx.vault.save('meds', { meds: medText, schedule });
-      if (!root.isConnected) return;
+      if (!root.isConnected || this.mountId !== currentMountId) return;
     };
 
     printBtn.onclick = () => window.print();
 
-    renderTimelineAndAlerts({ updatePrintable: true });
-  },
-  onUnmount() {}
+    this._scenarioHandler = (e) => {
+      if (!root.isConnected || this.mountId !== currentMountId) return;
+      const key = extractPresetKey(e?.detail, 'eldercare-vault');
+      if (key) applyPreset(key);
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('chb:scenario', this._scenarioHandler);
+    }
+
+    const pendingScenario = extractPresetKey(ctx.consumeScenario?.('eldercare-vault'), 'eldercare-vault');
+    if (pendingScenario && applyPreset(pendingScenario)) {
+      return;
+    }
+
+    applyPreset('post-surgery');
+  }
 };

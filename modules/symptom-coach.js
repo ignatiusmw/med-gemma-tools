@@ -26,6 +26,30 @@ const SPECIALTY_QUESTIONS = {
   ]
 };
 
+const SYMPTOM_PRESETS = {
+  fatigue: {
+    specialty: 'Primary Care',
+    concern: 'Afternoon fatigue and brain fog for 3 months',
+    severity: 6,
+    pattern: 'After meals',
+    details: 'Worse 60 to 90 minutes after heavy lunches, improves slightly with a short walk, normal CBC and CMP 10 months ago, wondering about TSH, ferritin, vitamin D, or glucose patterns.'
+  },
+  'gi-bloating': {
+    specialty: 'Gastroenterology',
+    concern: 'Recurring post-meal bloating and upper abdominal fullness for 6 weeks',
+    severity: 5,
+    pattern: 'After meals',
+    details: 'Starts 30 minutes after dairy or high-fiber meals, eases after walking or rest, no unintended weight loss or fever, tried simethicone with partial relief.'
+  },
+  'cardio-check': {
+    specialty: 'Cardiology',
+    concern: 'Shortness of breath climbing stairs for 4 weeks',
+    severity: 7,
+    pattern: 'Intermittent',
+    details: 'Triggered when walking briskly uphill or carrying groceries, settles within 3 minutes of resting, no chest pain at rest, normal home pulse oximeter reading, taking Lisinopril 10 mg daily.'
+  }
+};
+
 function describeSeverity(val) {
   const n = Math.min(10, Math.max(1, Number(val) || 5));
   if (n <= 3) return { value: n, label: 'Mild', tone: 'mild' };
@@ -42,12 +66,73 @@ export const symptomCoachModule = {
     backdrop: 'clinical',
     isPro: false
   },
+  scenarioHandler: null,
+  mountId: 0,
 
   render(root, ctx) {
+    this.mountId += 1;
+    const currentMountId = this.mountId;
     const isPro = ctx.licensing.isPro();
 
     root.innerHTML = `
       <style>
+        :where(.howto-disclosure) {
+          margin-bottom: 18px;
+          border-top: 1px solid var(--border, #d4dcd5);
+          border-bottom: 1px solid var(--border, #d4dcd5);
+        }
+        :where(.howto-disclosure summary) {
+          list-style: none;
+          cursor: pointer;
+          padding: 12px 2px;
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--ink, #10201b);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        :where(.howto-disclosure summary::-webkit-details-marker) {
+          display: none;
+        }
+        :where(.howto-disclosure summary::after) {
+          content: "+";
+          font-size: var(--text-body, 0.9375rem);
+          font-weight: 600;
+          color: var(--accent, #145c4b);
+          line-height: 1;
+        }
+        :where(.howto-disclosure[open] summary::after) {
+          content: "-";
+        }
+        :where(.howto-steps) {
+          margin: 0;
+          padding: 0 2px 14px 20px;
+          font-size: var(--text-body, 0.9375rem);
+          line-height: 1.6;
+          color: var(--muted, #42564f);
+          max-width: 65ch;
+        }
+        :where(.howto-steps li + li) {
+          margin-top: 4px;
+        }
+        :where(.preset-bar) {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px 18px;
+          padding: 10px 0 12px;
+          margin-bottom: 18px;
+          border-bottom: 1px solid var(--border, #d4dcd5);
+          font-size: var(--text-sm, 0.8125rem);
+          color: var(--muted, #42564f);
+        }
+        :where(.preset-bar-label) {
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--muted, #42564f);
+        }
         :where(.split-workbench) {
           display: grid;
           grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -123,6 +208,60 @@ export const symptomCoachModule = {
           color: var(--accent, #145c4b);
           font-weight: 600;
         }
+        :where(.agency-callout) {
+          background: var(--accent-soft, #dfeee8);
+          border: none;
+          border-left: 3px solid var(--accent, #145c4b);
+          padding: 14px 16px;
+          margin: 0 0 16px;
+          max-width: none;
+          font-variant-numeric: tabular-nums;
+        }
+        :where(.agency-callout-title) {
+          margin: 0 0 4px;
+          font-size: var(--text-body, 0.9375rem);
+          font-weight: 600;
+          color: var(--ink, #10201b);
+        }
+        :where(.agency-callout-sub) {
+          margin: 0 0 10px;
+          font-size: var(--text-sm, 0.8125rem);
+          color: var(--muted, #42564f);
+          line-height: 1.45;
+        }
+        :where(.agenda-bar) {
+          display: grid;
+          grid-template-columns: 3fr 7fr 5fr;
+          gap: 2px;
+          background: var(--border, #d4dcd5);
+          border-radius: 6px;
+          overflow: hidden;
+        }
+        :where(.agenda-segment) {
+          padding: 10px 10px;
+          background: #ffffff;
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          min-width: 0;
+        }
+        :where(.agenda-segment.is-lead) {
+          background: var(--paper-2, #f0f3ee);
+        }
+        :where(.agenda-segment.is-close) {
+          background: var(--paper, #fafbf8);
+        }
+        :where(.agenda-time) {
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--accent, #145c4b);
+          font-variant-numeric: tabular-nums;
+        }
+        :where(.agenda-task) {
+          font-size: var(--text-sm, 0.8125rem);
+          color: var(--ink, #10201b);
+          line-height: 1.35;
+        }
         @media (max-width: 840px) {
           :where(.split-workbench) {
             grid-template-columns: 1fr;
@@ -132,12 +271,31 @@ export const symptomCoachModule = {
           .workbench-controls .segmented-control {
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
+          :where(.agenda-bar) {
+            grid-template-columns: 1fr;
+          }
         }
       </style>
       <section class="module-panel">
         <div class="module-header">
           <h2>Pre-visit symptom and question coach</h2>
           <p class="module-desc no-print">Shape your timeline, severity, and specialty questions into a crisp 1-page clinician handout in seconds.</p>
+        </div>
+
+        <details class="howto-disclosure no-print">
+          <summary>How to use Pre-Visit Symptom Coach</summary>
+          <ol class="howto-steps">
+            <li>Pick your visit specialty, enter your primary concern, and set severity and timing below (or load a realistic scenario).</li>
+            <li>Review the live 1-page OLDCARTS handout and 15-minute appointment agenda budget on the right.</li>
+            <li>Hand the printed brief to your clinician at minute 1 to save 8+ minutes of intake repetition and focus on testing and next steps.</li>
+          </ol>
+        </details>
+
+        <div class="preset-bar no-print" role="group" aria-label="Sample symptom scenarios">
+          <span class="preset-bar-label">Sample scenarios:</span>
+          <button type="button" class="preset-link" data-preset="fatigue">3-month afternoon fatigue</button>
+          <button type="button" class="preset-link" data-preset="gi-bloating">Recurring post-meal bloating</button>
+          <button type="button" class="preset-link" data-preset="cardio-check">Exertional shortness of breath</button>
         </div>
 
         <div class="split-workbench">
@@ -190,19 +348,42 @@ export const symptomCoachModule = {
               <button type="button" class="btn" id="prep-btn">Build clinician visit brief</button>
             </div>
 
-            ${isPro ? '' : `
-              <div class="upgrade-banner">
+            ${isPro ? `
+              <div class="pro-inline-note">
+                <span>Pro active: clicking Build clinician visit brief refines your OLDCARTS handout locally when MedGemma E4B weights are loaded.</span>
+              </div>
+            ` : `
+              <div class="pro-inline-note" id="prep-upgrade-banner">
                 <span>Free tier builds instant offline OLDCARTS briefs. Unlock Pro for unlimited on-device MedGemma refinement across all modules.</span>
-                <button type="button" class="btn btn-pro" id="prep-upgrade-btn">Unlock Pro ($29 lifetime)</button>
+                <button type="button" id="prep-upgrade-btn">Unlock Pro ($29 lifetime)</button>
               </div>
             `}
           </div>
 
           <div class="workbench-preview">
+            <div class="agency-callout no-print" aria-label="15-minute appointment agenda budget">
+              <h3 class="agency-callout-title">15-minute appointment agenda budget</h3>
+              <p class="agency-callout-sub">Lead with your 1-page brief so most of your visit goes to clinical reasoning and clear next steps.</p>
+              <div class="agenda-bar">
+                <div class="agenda-segment is-lead">
+                  <span class="agenda-time">Min 0 to 3</span>
+                  <span class="agenda-task">Hand over 1-page OLDCARTS brief</span>
+                </div>
+                <div class="agenda-segment">
+                  <span class="agenda-time">Min 3 to 10</span>
+                  <span class="agenda-task">Exam and differential discussion</span>
+                </div>
+                <div class="agenda-segment is-close">
+                  <span class="agenda-time">Min 10 to 15</span>
+                  <span class="agenda-task">Confirm tests, red flags, and next steps</span>
+                </div>
+              </div>
+            </div>
+
             <div class="output-section" id="prep-out-section">
               <div class="output-toolbar no-print">
                 <span class="meta-note" id="prep-out-meta">Live 1-page OLDCARTS preview (updates as you type)</span>
-                <button type="button" class="btn btn-secondary" id="print-prep-btn">Print handout</button>
+                <button type="button" class="btn-secondary" id="print-prep-btn">Print handout</button>
               </div>
               <pre class="output" id="prep-out"></pre>
             </div>
@@ -225,6 +406,7 @@ export const symptomCoachModule = {
     const outMeta = root.querySelector('#prep-out-meta');
     const printBtn = root.querySelector('#print-prep-btn');
     const upgradeBtn = root.querySelector('#prep-upgrade-btn');
+    const presetButtons = Array.from(root.querySelectorAll('.preset-bar [data-preset]'));
 
     let activePattern = 'Intermittent';
 
@@ -239,6 +421,16 @@ export const symptomCoachModule = {
       return info;
     };
 
+    const setPatternSelection = (patternValue) => {
+      activePattern = patternValue || 'Intermittent';
+      for (const btn of patternButtons) {
+        const isSelected = btn.dataset.pattern === activePattern;
+        btn.classList.toggle('active', isSelected);
+        btn.classList.toggle('is-selected', isSelected);
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      }
+    };
+
     const readFormState = () => ({
       specialty: specSel.value,
       concern: ccInput.value.trim(),
@@ -250,11 +442,32 @@ export const symptomCoachModule = {
     const renderLivePreview = () => {
       const state = readFormState();
       outSection.style.display = 'block';
-      printBtn.style.display = 'inline-block';
+      printBtn.style.display = 'inline-flex';
       out.textContent = buildOldcartsBrief(state);
       outMeta.classList.remove('is-confirmed');
       outMeta.textContent = 'Live 1-page OLDCARTS preview (updates as you type)';
     };
+
+    const applyPreset = (presetId) => {
+      const preset = SYMPTOM_PRESETS[presetId];
+      if (!preset) return false;
+      for (const btn of presetButtons) {
+        btn.classList.toggle('is-active', btn.dataset.preset === presetId);
+      }
+      specSel.value = preset.specialty;
+      ccInput.value = preset.concern;
+      severityInput.value = String(preset.severity);
+      setPatternSelection(preset.pattern);
+      symInput.value = preset.details;
+      renderLivePreview();
+      return true;
+    };
+
+    for (const btn of presetButtons) {
+      btn.addEventListener('click', () => {
+        applyPreset(btn.dataset.preset);
+      });
+    }
 
     specSel.addEventListener('change', renderLivePreview);
     ccInput.addEventListener('input', renderLivePreview);
@@ -263,18 +476,35 @@ export const symptomCoachModule = {
 
     for (const btn of patternButtons) {
       btn.addEventListener('click', () => {
-        activePattern = btn.dataset.pattern || 'Intermittent';
-        for (const other of patternButtons) {
-          const isSelected = other === btn;
-          other.classList.toggle('active', isSelected);
-          other.classList.toggle('is-selected', isSelected);
-          other.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-        }
+        setPatternSelection(btn.dataset.pattern || 'Intermittent');
         renderLivePreview();
       });
     }
 
-    renderLivePreview();
+    const initialScenario = ctx.consumeScenario?.(this.meta.id)
+      || (ctx.pendingScenario?.moduleId === this.meta.id ? ctx.pendingScenario.preset : null);
+    if (initialScenario) {
+      const id = typeof initialScenario === 'string'
+        ? initialScenario
+        : (initialScenario.preset || initialScenario.scenario || initialScenario.id || '');
+      if (!applyPreset(id)) {
+        renderLivePreview();
+      }
+    } else {
+      renderLivePreview();
+    }
+
+    this.scenarioHandler = (event) => {
+      if (!root.isConnected || this.mountId !== currentMountId) return;
+      const detail = event?.detail || {};
+      const targetModule = detail.moduleId || detail.module || detail.target;
+      if (targetModule && targetModule !== this.meta.id) return;
+      const presetId = detail.preset || detail.scenario || detail.id || '';
+      if (SYMPTOM_PRESETS[presetId]) {
+        applyPreset(presetId);
+      }
+    };
+    window.addEventListener('chb:scenario', this.scenarioHandler);
 
     root.querySelector('#prep-btn').onclick = async () => {
       const state = readFormState();
@@ -292,21 +522,21 @@ export const symptomCoachModule = {
         tier0Fallback: () => buildOldcartsBrief(state)
       });
 
-      if (!root.isConnected) return;
+      if (!root.isConnected || this.mountId !== currentMountId) return;
 
       if (res === 'LIMIT_REACHED') {
         outSection.style.display = 'block';
         out.textContent = buildOldcartsBrief(state);
         outMeta.classList.remove('is-confirmed');
         outMeta.textContent = 'Daily free AI limit reached (showing offline Tier-0 brief)';
-        printBtn.style.display = 'inline-block';
+        printBtn.style.display = 'inline-flex';
         ctx.licensing.openCheckout('pro');
         return;
       }
 
       outSection.style.display = 'block';
       out.textContent = res;
-      printBtn.style.display = 'inline-block';
+      printBtn.style.display = 'inline-flex';
 
       await ctx.vault.save('symptoms', {
         specialty,
@@ -317,12 +547,20 @@ export const symptomCoachModule = {
         handout: res
       });
 
-      if (!root.isConnected) return;
+      if (!root.isConnected || this.mountId !== currentMountId) return;
       outMeta.classList.add('is-confirmed');
       outMeta.textContent = `${specialty} visit brief saved to local vault (ready to print)`;
     };
 
     printBtn.onclick = () => window.print();
+  },
+
+  onUnmount() {
+    this.mountId += 1;
+    if (this.scenarioHandler) {
+      window.removeEventListener('chb:scenario', this.scenarioHandler);
+      this.scenarioHandler = null;
+    }
   }
 };
 

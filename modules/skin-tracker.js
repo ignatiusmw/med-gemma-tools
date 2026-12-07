@@ -1,3 +1,12 @@
+const SKIN_PRESETS = {
+  'forearm-spot': {
+    location: 'Left forearm, upper outer',
+    sizeMm: 5.0,
+    notes: 'Noticed 3 weeks ago, slightly darker edge, measured next to a millimeter ruler in daylight',
+    abcdeFlags: ['Irregular border', 'Recent change / evolving']
+  }
+};
+
 export const skinTrackerModule = {
   meta: {
     id: 'skin-tracker',
@@ -7,6 +16,7 @@ export const skinTrackerModule = {
     isPro: true
   },
   previewUrl: null,
+  scenarioHandler: null,
   mountId: 0,
 
   revokePreviewUrl() {
@@ -24,6 +34,63 @@ export const skinTrackerModule = {
 
     root.innerHTML = `
       <style>
+        :where(.howto-disclosure) {
+          margin-bottom: 18px;
+          border-top: 1px solid var(--border, #d4dcd5);
+          border-bottom: 1px solid var(--border, #d4dcd5);
+        }
+        :where(.howto-disclosure summary) {
+          list-style: none;
+          cursor: pointer;
+          padding: 12px 2px;
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--ink, #10201b);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        :where(.howto-disclosure summary::-webkit-details-marker) {
+          display: none;
+        }
+        :where(.howto-disclosure summary::after) {
+          content: "+";
+          font-size: var(--text-body, 0.9375rem);
+          font-weight: 600;
+          color: var(--accent, #145c4b);
+          line-height: 1;
+        }
+        :where(.howto-disclosure[open] summary::after) {
+          content: "-";
+        }
+        :where(.howto-steps) {
+          margin: 0;
+          padding: 0 2px 14px 20px;
+          font-size: var(--text-body, 0.9375rem);
+          line-height: 1.6;
+          color: var(--muted, #42564f);
+          max-width: 65ch;
+        }
+        :where(.howto-steps li + li) {
+          margin-top: 4px;
+        }
+        :where(.preset-bar) {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px 18px;
+          padding: 10px 0 12px;
+          margin-bottom: 18px;
+          border-bottom: 1px solid var(--border, #d4dcd5);
+          font-size: var(--text-sm, 0.8125rem);
+          color: var(--muted, #42564f);
+        }
+        :where(.preset-bar-label) {
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--muted, #42564f);
+        }
         :where(.split-workbench) {
           display: grid;
           grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -116,16 +183,17 @@ export const skinTrackerModule = {
           align-items: center;
           gap: 12px;
           padding: 10px 12px;
-          border-radius: 8px;
-          border: 1px solid var(--border, #d4dcd5);
-          background: #ffffff;
+          border: none;
+          border-top: 1px solid var(--border, #d4dcd5);
+          border-bottom: 1px solid var(--border, #d4dcd5);
+          background: var(--paper-2, #f0f3ee);
         }
         :where(.dropzone-preview img) {
           width: 64px;
           height: 64px;
           object-fit: cover;
-          border-radius: 8px;
-          border: 1px solid var(--border, #d4dcd5);
+          border-radius: 6px;
+          border: none;
           flex: 0 0 auto;
         }
         :where(.dropzone-preview-meta) {
@@ -143,6 +211,27 @@ export const skinTrackerModule = {
           text-overflow: ellipsis;
           white-space: nowrap;
         }
+        :where(.agency-callout) {
+          background: var(--accent-soft, #dfeee8);
+          border: none;
+          border-left: 3px solid var(--accent, #145c4b);
+          padding: 14px 16px;
+          margin: 16px 0 0;
+          max-width: none;
+          font-variant-numeric: tabular-nums;
+        }
+        :where(.agency-callout-title) {
+          margin: 0 0 4px;
+          font-size: var(--text-body, 0.9375rem);
+          font-weight: 600;
+          color: var(--ink, #10201b);
+        }
+        :where(.agency-callout-body) {
+          margin: 0;
+          font-size: var(--text-body, 0.9375rem);
+          line-height: 1.55;
+          color: var(--ink, #10201b);
+        }
         @media (max-width: 840px) {
           :where(.split-workbench) {
             grid-template-columns: 1fr;
@@ -153,6 +242,20 @@ export const skinTrackerModule = {
         <div class="module-header">
           <h2>Private skin and mole tracker</h2>
           <p class="module-desc no-print">Track objective ABCDE measurements and local photos privately in your browser vault for dermatologist visits.</p>
+        </div>
+
+        <details class="howto-disclosure no-print">
+          <summary>How to use Private Skin Tracker</summary>
+          <ol class="howto-steps">
+            <li>Measure the spot beside a millimeter ruler in consistent natural light and record its exact body location.</li>
+            <li>Check any objective ABCDE features you observe and save the log locally to your browser vault.</li>
+            <li>Log repeat measurements over time for the same location to see automatic millimeter size deltas before your dermatology visit.</li>
+          </ol>
+        </details>
+
+        <div class="preset-bar no-print" role="group" aria-label="Sample skin tracker scenarios">
+          <span class="preset-bar-label">Sample scenario:</span>
+          <button type="button" class="preset-link" data-preset="forearm-spot">Sample forearm spot log</button>
         </div>
 
         <div class="split-workbench">
@@ -208,31 +311,32 @@ export const skinTrackerModule = {
                   <span class="dropzone-preview-name" id="skin-preview-name"></span>
                   <span class="meta-note">Preview stays in browser memory only</span>
                 </div>
-                <button type="button" class="btn btn-secondary" id="skin-clear-photo-btn">Remove</button>
+                <button type="button" class="btn-secondary" id="skin-clear-photo-btn">Remove</button>
               </div>
             </div>
 
             <div class="action-bar">
               <button type="button" class="btn" id="skin-free-btn">Log ABCDE note locally</button>
-              <button type="button" class="btn btn-pro" id="skin-pro-btn">Analyze photo with MedGemma Vision (Pro)</button>
             </div>
 
-            ${isPro ? '' : `
-              <div class="upgrade-banner">
-                <span>Free tier logs unlimited objective ABCDE dermatologist briefs locally in your browser vault. Unlock Pro for on-device MedGemma Vision photo notes.</span>
-                <button type="button" class="btn btn-pro" id="skin-upgrade-btn">Unlock Pro ($29 lifetime)</button>
-              </div>
-            `}
+            <div class="pro-inline-note" id="skin-pro-strip">
+              <span>${isPro
+                ? 'Pro active: analyze a staged local photo on-device alongside your ABCDE measurements.'
+                : 'Free tier logs unlimited objective ABCDE dermatologist briefs locally in your browser vault. Pro ($29 lifetime) unlocks on-device MedGemma Vision photo notes.'}</span>
+              <button type="button" id="skin-pro-btn">Analyze photo with MedGemma Vision (Pro)</button>
+            </div>
           </div>
 
           <div class="workbench-preview">
             <div class="output-section" id="skin-out-section">
               <div class="output-toolbar no-print">
                 <span class="meta-note" id="skin-out-meta">Live ABCDE dermatologist brief preview</span>
-                <button type="button" class="btn btn-secondary" id="print-skin-btn">Print dermatologist brief</button>
+                <button type="button" class="btn-secondary" id="print-skin-btn">Print dermatologist brief</button>
               </div>
               <pre class="output" id="skin-out"></pre>
             </div>
+
+            <div class="agency-callout no-print" id="skin-delta-callout" style="display:none;"></div>
 
             <div class="history-list no-print" id="skin-history">
               <div class="meta-note">Loading local skin vault history...</div>
@@ -261,14 +365,12 @@ export const skinTrackerModule = {
     const out = root.querySelector('#skin-out');
     const outMeta = root.querySelector('#skin-out-meta');
     const printBtn = root.querySelector('#print-skin-btn');
+    const deltaCallout = root.querySelector('#skin-delta-callout');
     const historyEl = root.querySelector('#skin-history');
-    const upgradeBtn = root.querySelector('#skin-upgrade-btn');
+    const presetButtons = Array.from(root.querySelectorAll('.preset-bar [data-preset]'));
 
     let selectedFile = null;
-
-    if (upgradeBtn) {
-      upgradeBtn.onclick = () => ctx.licensing.openCheckout('pro');
-    }
+    let cachedEntries = [];
 
     const getCheckedAbcde = () =>
       abcdeCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
@@ -293,10 +395,59 @@ export const skinTrackerModule = {
     const renderLiveBrief = () => {
       const state = readFormState();
       outSection.style.display = 'block';
-      printBtn.style.display = 'inline-block';
+      printBtn.style.display = 'inline-flex';
       out.textContent = buildAbcdeVisitNote(state);
       outMeta.textContent = 'Live ABCDE dermatologist brief preview';
     };
+
+    const renderDeltaComparison = (entries) => {
+      deltaCallout.innerHTML = '';
+      const comparison = computeLongitudinalComparison(entries, locInput.value);
+      if (!comparison) {
+        deltaCallout.style.display = 'none';
+        return;
+      }
+
+      const title = document.createElement('h3');
+      title.className = 'agency-callout-title';
+      title.textContent = comparison.title;
+
+      const body = document.createElement('p');
+      body.className = 'agency-callout-body';
+      body.textContent = comparison.message;
+
+      deltaCallout.appendChild(title);
+      deltaCallout.appendChild(body);
+      deltaCallout.style.display = 'block';
+    };
+
+    const applyPreset = (presetId) => {
+      const preset = SKIN_PRESETS[presetId];
+      if (!preset) return false;
+      for (const btn of presetButtons) {
+        btn.classList.toggle('is-active', btn.dataset.preset === presetId);
+      }
+      locInput.value = preset.location;
+      sizeInput.value = String(preset.sizeMm);
+      notesInput.value = preset.notes;
+      const flagSet = new Set(preset.abcdeFlags || []);
+      for (const cb of abcdeCheckboxes) {
+        const checked = flagSet.has(cb.value);
+        cb.checked = checked;
+        cb.closest('.abcde-toggle')?.classList.toggle('is-active', checked);
+      }
+      renderLiveBrief();
+      if (cachedEntries.length >= 2) {
+        renderDeltaComparison(cachedEntries);
+      }
+      return true;
+    };
+
+    for (const btn of presetButtons) {
+      btn.addEventListener('click', () => {
+        applyPreset(btn.dataset.preset);
+      });
+    }
 
     const setPreviewFile = (file) => {
       this.revokePreviewUrl();
@@ -350,7 +501,12 @@ export const skinTrackerModule = {
       }
     });
 
-    locInput.addEventListener('input', renderLiveBrief);
+    locInput.addEventListener('input', () => {
+      renderLiveBrief();
+      if (cachedEntries.length >= 2) {
+        renderDeltaComparison(cachedEntries);
+      }
+    });
     notesInput.addEventListener('input', renderLiveBrief);
     sizeInput.addEventListener('input', renderLiveBrief);
     for (const cb of abcdeCheckboxes) {
@@ -364,16 +520,18 @@ export const skinTrackerModule = {
       try {
         const entries = await ctx.vault.getAll('skin');
         if (!root.isConnected || this.mountId !== currentMountId) return;
+        cachedEntries = Array.isArray(entries) ? entries : [];
+        renderDeltaComparison(cachedEntries);
         historyEl.innerHTML = '';
 
         const heading = document.createElement('div');
         heading.className = 'meta-note';
-        heading.textContent = entries.length
-          ? `Local browser vault (${entries.length} saved ${entries.length === 1 ? 'entry' : 'entries'})`
+        heading.textContent = cachedEntries.length
+          ? `Local browser vault (${cachedEntries.length} saved ${cachedEntries.length === 1 ? 'entry' : 'entries'})`
           : 'Local browser vault: no skin entries logged yet.';
         historyEl.appendChild(heading);
 
-        for (const item of entries.slice(0, 6)) {
+        for (const item of cachedEntries.slice(0, 6)) {
           const row = document.createElement('div');
           row.className = 'history-item';
 
@@ -401,6 +559,7 @@ export const skinTrackerModule = {
         }
       } catch {
         if (!root.isConnected || this.mountId !== currentMountId) return;
+        deltaCallout.style.display = 'none';
         historyEl.innerHTML = '';
         const errEl = document.createElement('div');
         errEl.className = 'meta-note';
@@ -409,7 +568,30 @@ export const skinTrackerModule = {
       }
     };
 
-    renderLiveBrief();
+    const initialScenario = ctx.consumeScenario?.(this.meta.id)
+      || (ctx.pendingScenario?.moduleId === this.meta.id ? ctx.pendingScenario.preset : null);
+    if (initialScenario) {
+      const id = typeof initialScenario === 'string'
+        ? initialScenario
+        : (initialScenario.preset || initialScenario.scenario || initialScenario.id || '');
+      if (!applyPreset(id)) {
+        renderLiveBrief();
+      }
+    } else {
+      renderLiveBrief();
+    }
+
+    this.scenarioHandler = (event) => {
+      if (!root.isConnected || this.mountId !== currentMountId) return;
+      const detail = event?.detail || {};
+      const targetModule = detail.moduleId || detail.module || detail.target;
+      if (targetModule && targetModule !== this.meta.id) return;
+      const presetId = detail.preset || detail.scenario || detail.id || '';
+      if (SKIN_PRESETS[presetId]) {
+        applyPreset(presetId);
+      }
+    };
+    window.addEventListener('chb:scenario', this.scenarioHandler);
 
     root.querySelector('#skin-free-btn').onclick = async () => {
       const state = readFormState();
@@ -418,7 +600,7 @@ export const skinTrackerModule = {
       outSection.style.display = 'block';
       out.textContent = report;
       outMeta.textContent = 'Local ABCDE dermatologist brief (saved to vault)';
-      printBtn.style.display = 'inline-block';
+      printBtn.style.display = 'inline-flex';
 
       await ctx.vault.save('skin', {
         location: state.location,
@@ -479,14 +661,14 @@ export const skinTrackerModule = {
       if (res === 'LIMIT_REACHED') {
         out.textContent = buildAbcdeVisitNote({ ...state, hasPhoto: Boolean(file) });
         outMeta.textContent = 'Daily free AI limit reached (showing offline ABCDE brief)';
-        printBtn.style.display = 'inline-block';
+        printBtn.style.display = 'inline-flex';
         ctx.licensing.openCheckout('pro');
         return;
       }
 
       out.textContent = res;
       outMeta.textContent = 'MedGemma Vision dermatologist brief (saved to vault)';
-      printBtn.style.display = 'inline-block';
+      printBtn.style.display = 'inline-flex';
 
       await ctx.vault.save('skin', {
         location: state.location,
@@ -506,12 +688,91 @@ export const skinTrackerModule = {
 
   onUnmount() {
     this.mountId += 1;
+    if (this.scenarioHandler) {
+      window.removeEventListener('chb:scenario', this.scenarioHandler);
+      this.scenarioHandler = null;
+    }
     this.revokePreviewUrl();
   }
 };
 
 function sanitizeDashes(text) {
   return String(text || '').replace(/\u2014/g, ', ').replace(/\s\u2013\s/g, ', ').trim();
+}
+
+function normalizeSkinLocation(loc) {
+  return sanitizeDashes(loc).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function computeLongitudinalComparison(entries, activeLocation = '') {
+  if (!Array.isArray(entries) || entries.length < 2) return null;
+
+  const measured = entries
+    .map((entry, idx) => {
+      const mm = parseFloat(entry?.sizeMm);
+      if (!Number.isFinite(mm)) return null;
+      const dateStr = entry?.createdAt ? String(entry.createdAt).slice(0, 10) : 'Saved locally';
+      const ts = entry?.createdAt ? Date.parse(entry.createdAt) : 0;
+      const locDisplay = sanitizeDashes(entry?.location || '') || 'Location not specified';
+      const normLoc = normalizeSkinLocation(entry?.location || '');
+      return {
+        idx,
+        mm,
+        dateStr,
+        ts: Number.isFinite(ts) ? ts : 0,
+        locDisplay,
+        normLoc
+      };
+    })
+    .filter(Boolean);
+
+  if (measured.length < 2) return null;
+
+  measured.sort((a, b) => {
+    if (b.ts !== a.ts) return b.ts - a.ts;
+    return a.idx - b.idx;
+  });
+
+  const groups = new Map();
+  for (const item of measured) {
+    if (!item.normLoc) continue;
+    if (!groups.has(item.normLoc)) groups.set(item.normLoc, []);
+    groups.get(item.normLoc).push(item);
+  }
+
+  const activeNorm = normalizeSkinLocation(activeLocation);
+  let matchedGroup = null;
+  if (activeNorm && groups.has(activeNorm) && groups.get(activeNorm).length >= 2) {
+    matchedGroup = groups.get(activeNorm);
+  } else {
+    for (const group of groups.values()) {
+      if (group.length >= 2) {
+        matchedGroup = group;
+        break;
+      }
+    }
+  }
+
+  if (matchedGroup) {
+    const latest = matchedGroup[0];
+    const previous = matchedGroup[1];
+    const delta = latest.mm - previous.mm;
+    const deltaLabel = Math.abs(delta) < 0.05
+      ? '0.0 mm change logged locally'
+      : `${delta > 0 ? '+' : ''}${delta.toFixed(1)} mm change logged locally`;
+
+    return {
+      title: 'Longitudinal size-delta comparison',
+      message: `${latest.locDisplay}: ${latest.mm.toFixed(1)} mm (${latest.dateStr}) vs. ${previous.mm.toFixed(1)} mm previously on ${previous.dateStr} (${deltaLabel}). Share both dates with your dermatologist.`
+    };
+  }
+
+  const latest = measured[0];
+  const previous = measured[1];
+  return {
+    title: 'Longitudinal vault comparison',
+    message: `${measured.length} measurements logged locally (${latest.locDisplay}: ${latest.mm.toFixed(1)} mm on ${latest.dateStr}; ${previous.locDisplay}: ${previous.mm.toFixed(1)} mm on ${previous.dateStr}). Log a second measurement for the same body location to compute an automatic millimeter size delta.`
+  };
 }
 
 function buildAbcdeVisitNote({ location, sizeMm, notes, abcdeFlags = [], hasPhoto = false }) {
