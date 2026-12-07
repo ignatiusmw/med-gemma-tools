@@ -1,0 +1,7 @@
+# Keep deploy metadata and source out of the public Pages upload.
+.git
+.github
+.antigravity
+worker
+docs
+*.md

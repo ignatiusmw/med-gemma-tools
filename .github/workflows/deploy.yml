@@ -1,0 +1,176 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: f17ad638355094d0af4fae0157cba2aa
+  PAGES_ORIGIN: https://consumer-health-bench.pages.dev
+  WORKER_API: https://consumer-health-bench-license-gate.ignatiusmwangi101.workers.dev
+  STRIPE_PRO_LINK: https://buy.stripe.com/6oUfZg2Lxcbi2Lh1iA4sQ3I
+  STRIPE_AUDIT_LINK: https://buy.stripe.com/28E00idqb1wE85B1iA4sQ3J
+
+jobs:
+  pages:
+    name: Deploy Pages
+    runs-on: ubuntu-latest
+    outputs:
+      skipped: ${{ steps.auth.outputs.skipped }}
+    steps:
+      - name: Check Cloudflare token
+        id: auth
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN is not set. Skipping Pages deploy."
+            echo "Set it at Settings > Secrets and variables > Actions > New repository secret, name CLOUDFLARE_API_TOKEN."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skipped=false" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.auth.outputs.skipped != 'true'
+      - name: Deploy Pages
+        if: steps.auth.outputs.skipped != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx wrangler@4.171.1 pages deploy . \
+            --project-name consumer-health-bench \
+            --branch main \
+            --commit-hash "$GITHUB_SHA"
+
+  worker:
+    name: Deploy Worker
+    runs-on: ubuntu-latest
+    outputs:
+      skipped: ${{ steps.gate.outputs.skipped }}
+    steps:
+      - name: Check whether to deploy the worker
+        id: gate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN is not set. Skipping Worker deploy."
+            echo "Set it at Settings > Secrets and variables > Actions > New repository secret, name CLOUDFLARE_API_TOKEN."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skipped=false" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skipped != 'true'
+        with:
+          fetch-depth: 0
+      - name: Deploy Worker if worker paths changed
+        if: steps.gate.outputs.skipped != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        working-directory: worker
+        run: |
+          deploy=false
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            deploy=true
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            deploy=true
+          elif git -C "$GITHUB_WORKSPACE" diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -q '^worker/'; then
+            deploy=true
+          fi
+          if [ "$deploy" != true ]; then
+            echo "worker/ is unchanged; skipping Worker deploy."
+            exit 0
+          fi
+          npx wrangler@4.171.1 deploy
+
+  smoke:
+    name: Smoke checks
+    runs-on: ubuntu-latest
+    needs: [pages, worker]
+    if: needs.pages.result == 'success' && (needs.worker.result == 'success' || needs.worker.result == 'skipped')
+    steps:
+      - name: Skip if deploy was skipped
+        id: auth
+        env:
+          PAGES_SKIPPED: ${{ needs.pages.outputs.skipped }}
+        run: |
+          if [ "$PAGES_SKIPPED" = "true" ]; then
+            echo "Deploy was skipped because CLOUDFLARE_API_TOKEN is not set. Skipping smoke checks."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skipped=false" >> "$GITHUB_OUTPUT"
+      - name: Run smoke checks
+        if: steps.auth.outputs.skipped != 'true'
+        env:
+          O: ${{ env.PAGES_ORIGIN }}
+          A: ${{ env.WORKER_API }}
+          PRO: ${{ env.STRIPE_PRO_LINK }}
+          AUDIT: ${{ env.STRIPE_AUDIT_LINK }}
+        run: |
+          set -euo pipefail
+          fail() { echo "FAIL: $1"; exit 1; }
+          wait_ok() {
+            local url="$1"
+            local i
+            for i in $(seq 1 30); do
+              if [ "$(curl -sS -o /dev/null -w '%{http_code}' "$url")" = "200" ]; then
+                return 0
+              fi
+              sleep 5
+            done
+            fail "timed out waiting for 200 from $url"
+          }
+          check_hdr() {
+            local file="$1" name="$2" expect="$3"
+            grep -i "^${name}: ${expect}" "$file" >/dev/null || fail "missing header $name: $expect"
+          }
+          last_http() { awk 'BEGIN{c=""} /^HTTP/{c=$2} END{print c}' "$1"; }
+
+          wait_ok "$O/"
+
+          echo "Check 1: spoofed session_id -> 400"
+          body=$(curl -sS -D /tmp/h1 -H "Origin: $O" "$A/api/verify?session_id=fake")
+          [ "$(last_http /tmp/h1)" = "400" ] || fail "1 status $(last_http /tmp/h1)"
+          [ "$body" = '{"error":"Invalid session_id"}' ] || fail "1 body $body"
+          check_hdr /tmp/h1 "access-control-allow-origin" "$O"
+          check_hdr /tmp/h1 "cache-control" "no-store"
+
+          echo "Check 2: missing cs_* session -> 402"
+          body=$(curl -sS -D /tmp/h2 -H "Origin: $O" "$A/api/verify?session_id=cs_test_nonexistent123")
+          [ "$(last_http /tmp/h2)" = "402" ] || fail "2 status $(last_http /tmp/h2)"
+          [ "$body" = '{"error":"Payment not completed"}' ] || fail "2 body $body"
+
+          echo "Check 3: forged license key -> 401"
+          body=$(curl -sS -D /tmp/h3 -H "Origin: $O" "$A/api/check?key=ZmFrZQ.invalid_signature_123456")
+          [ "$(last_http /tmp/h3)" = "401" ] || fail "3 status $(last_http /tmp/h3)"
+          [ "$body" = '{"valid":false}' ] || fail "3 body $body"
+
+          echo "Check 4: POST /api/verify -> 405"
+          curl -sS -D /tmp/h4 -o /tmp/b4 -X POST "$A/api/verify" >/dev/null
+          [ "$(last_http /tmp/h4)" = "405" ] || fail "4 status $(last_http /tmp/h4)"
+          grep -i '^allow: GET, OPTIONS' /tmp/h4 >/dev/null || fail "4 Allow header"
+
+          echo "Check 5: Pages security headers"
+          curl -sS -D /tmp/h5 -o /dev/null "$O/"
+          [ "$(last_http /tmp/h5)" = "200" ] || fail "5 status $(last_http /tmp/h5)"
+          check_hdr /tmp/h5 "cross-origin-opener-policy" "same-origin"
+          check_hdr /tmp/h5 "cross-origin-embedder-policy" "require-corp"
+          check_hdr /tmp/h5 "x-content-type-options" "nosniff"
+          check_hdr /tmp/h5 "referrer-policy" "no-referrer"
+
+          echo "Check 7: Stripe payment links"
+          for link in "$PRO" "$AUDIT"; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -I -L "$link")
+            [ "$code" = "200" ] || fail "7 $link status $code"
+          done
+
+          echo "All smoke checks passed."
