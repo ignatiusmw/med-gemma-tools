@@ -1,0 +1,9 @@
+{
+  "name": "Consumer Health Bench",
+  "short_name": "HealthBench",
+  "description": "100% Offline Private Health AI powered by MedGemma 2 E4B",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0f14",
+  "theme_color": "#2dd4bf"
+}
