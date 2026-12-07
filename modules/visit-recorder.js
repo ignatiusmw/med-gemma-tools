@@ -1,23 +1,171 @@
 export const visitRecorderModule = {
-  meta: { id: 'visit-recorder', title: 'Visit Recorder', isPro: false },
+  meta: {
+    id: 'visit-recorder',
+    title: 'Visit Recorder',
+    subtitle: 'Capture 16 kHz appointment audio or paste notes to build an interactive caregiver action plan locally.',
+    backdrop: 'clinical',
+    isPro: false
+  },
   stream: null,
   recorder: null,
   chunks: [],
+  rafId: null,
+  analyserCtx: null,
+  timerInterval: null,
+  resizeObserver: null,
+  mountId: 0,
 
   render(root, ctx) {
+    this.mountId += 1;
+    const currentMountId = this.mountId;
     const isPro = ctx.licensing.isPro();
 
     root.innerHTML = `
+      <style>
+        :where(.waveform-instrument) {
+          background: var(--paper-2, #f0f3ee);
+          border: 1px solid var(--border, #d4dcd5);
+          border-radius: 10px;
+          padding: 14px 16px;
+          margin-bottom: 18px;
+        }
+        :where(.waveform-topbar) {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 6px;
+          font-size: var(--text-sm, 0.8125rem);
+          color: var(--muted, #42564f);
+        }
+        :where(.waveform-title) {
+          font-weight: 600;
+          color: var(--ink, #10201b);
+        }
+        :where(.waveform-telemetry) {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-variant-numeric: tabular-nums;
+        }
+        :where(.waveform-timer) {
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--accent, #145c4b);
+          font-variant-numeric: tabular-nums;
+        }
+        :where(.waveform-canvas) {
+          display: block;
+          width: 100%;
+          height: 96px;
+          border-radius: 8px;
+          background: var(--forest-ink, #12211c);
+          border: 1px solid var(--border, #d4dcd5);
+          margin: 10px 0;
+        }
+        :where(.visit-action-cards) {
+          padding: 0 0 14px;
+          margin-bottom: 16px;
+          border-bottom: 1px solid var(--border, #d4dcd5);
+        }
+        :where(.visit-cards-header) {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+        :where(.visit-cards-header h3) {
+          margin: 0;
+          font-size: var(--text-body, 0.9375rem);
+          font-weight: 600;
+          color: var(--ink, #10201b);
+        }
+        :where(.visit-cards-progress) {
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--accent, #145c4b);
+          font-variant-numeric: tabular-nums;
+        }
+        :where(.visit-cards-grid) {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 18px;
+        }
+        :where(.visit-card-group) {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+        }
+        :where(.visit-card-group-title) {
+          font-size: var(--text-sm, 0.8125rem);
+          font-weight: 600;
+          color: var(--muted, #42564f);
+          padding-bottom: 8px;
+          border-bottom: 1px solid var(--border, #d4dcd5);
+          margin: 0;
+        }
+        :where(.visit-check-item) {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+          padding: 10px 2px;
+          border: none;
+          border-bottom: 1px solid var(--border, #d4dcd5);
+          border-radius: 0;
+          background: transparent;
+          cursor: pointer;
+          font-size: var(--text-body, 0.9375rem);
+          font-weight: 400;
+          margin: 0;
+          transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        :where(.visit-check-item:last-child) {
+          border-bottom: none;
+        }
+        :where(.visit-check-item input[type="checkbox"]) {
+          width: 16px;
+          height: 16px;
+          margin: 3px 0 0;
+          padding: 0;
+          accent-color: var(--accent, #145c4b);
+          flex: 0 0 auto;
+          cursor: pointer;
+        }
+        :where(.visit-check-item.is-checked) {
+          opacity: 0.78;
+        }
+        :where(.visit-check-item.is-checked span) {
+          text-decoration: line-through;
+          color: var(--muted, #42564f);
+        }
+        @media (max-width: 720px) {
+          :where(.visit-cards-grid) {
+            grid-template-columns: 1fr;
+          }
+        }
+      </style>
       <section class="module-panel">
         <div class="module-header">
-          <h2>Visit recorder and action plan</h2>
-          <p class="module-desc no-print">Paste appointment notes for an instant offline summary, or unlock Pro for live 16 kHz on-device audio capture.</p>
+          <h2>Visit recorder and caregiver action plan</h2>
+          <p class="module-desc no-print">Capture 16 kHz appointment audio or paste visit notes to build an interactive caregiver action plan locally.</p>
         </div>
 
-        <div class="action-bar no-print" style="margin-top:0; margin-bottom:18px;">
-          <button type="button" class="btn btn-pro" id="rec-start">Record 16 kHz audio (Pro)</button>
-          <button type="button" class="btn btn-secondary" id="rec-stop" disabled>Stop and extract</button>
-          <span class="meta-note" id="rec-status">${isPro ? 'Microphone capture stays 100% in your browser.' : 'Pro unlocks live 16 kHz audio capture.'}</span>
+        <div class="waveform-instrument no-print">
+          <div class="waveform-topbar">
+            <span class="waveform-title">16 kHz local acoustic monitor</span>
+            <div class="waveform-telemetry">
+              <span class="meta-note" id="rec-status">${isPro ? 'Microphone capture stays 100% in your browser.' : 'Pro unlocks live 16 kHz audio capture.'}</span>
+              <span class="waveform-timer" id="rec-timer">00:00</span>
+            </div>
+          </div>
+          <canvas class="waveform-canvas" id="visit-waveform" aria-label="16 kHz acoustic waveform monitor"></canvas>
+          <div class="action-bar" style="margin-top:12px;">
+            <button type="button" class="btn btn-pro" id="rec-start">Record 16 kHz audio (Pro)</button>
+            <button type="button" class="btn btn-secondary" id="rec-stop" disabled>Stop and extract</button>
+          </div>
         </div>
 
         <div class="field-group">
@@ -27,6 +175,7 @@ export const visitRecorderModule = {
 
         <div class="action-bar no-print">
           <button type="button" class="btn" id="parse-btn">Extract action plan</button>
+          <button type="button" class="btn btn-secondary" id="visit-sample-btn">Load sample note</button>
         </div>
 
         ${isPro ? '' : `
@@ -44,16 +193,19 @@ export const visitRecorderModule = {
               <button type="button" class="btn btn-secondary" id="print-visit-btn" style="display:none;">Print summary</button>
             </div>
           </div>
+          <div class="visit-action-cards no-print" id="visit-action-cards" style="display:none;"></div>
           <pre class="output" id="visit-out"></pre>
         </div>
 
-        <div class="print-footer">Prepared 100% offline with Consumer Health Bench. Zero cloud storage and zero data sharing.</div>
+        <div class="print-footer">Prepared 100% offline with Consumer Health Bench (consumer-health-bench.pages.dev). Zero cloud storage and zero data sharing.</div>
         <div class="disclaimer no-print">Audio and notes never leave your browser. Organizational use only, not medical advice.</div>
       </section>
     `;
 
+    const canvas = root.querySelector('#visit-waveform');
     const notesInput = root.querySelector('#visit-notes');
     const outSection = root.querySelector('#visit-out-section');
+    const actionCardsWrap = root.querySelector('#visit-action-cards');
     const out = root.querySelector('#visit-out');
     const outMeta = root.querySelector('#visit-out-meta');
     const copyBtn = root.querySelector('#copy-caregiver-btn');
@@ -61,18 +213,317 @@ export const visitRecorderModule = {
     const startBtn = root.querySelector('#rec-start');
     const stopBtn = root.querySelector('#rec-stop');
     const recStatus = root.querySelector('#rec-status');
+    const recTimer = root.querySelector('#rec-timer');
     const upgradeBtn = root.querySelector('#visit-upgrade-btn');
+    const sampleBtn = root.querySelector('#visit-sample-btn');
 
     if (upgradeBtn) {
       upgradeBtn.onclick = () => ctx.licensing.openCheckout('pro');
     }
 
-    const showOutput = (text, metaLabel) => {
+    const prefersReducedMotion = () =>
+      Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    const prepareCanvas = () => {
+      const width = Math.max(240, canvas.clientWidth || 640);
+      const height = Math.max(64, canvas.clientHeight || 96);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(width * dpr);
+      const targetH = Math.round(height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx2d = canvas.getContext('2d');
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx2d, width, height };
+    };
+
+    const drawRestingBaseline = () => {
+      if (!canvas.isConnected) return;
+      const { ctx2d, width, height } = prepareCanvas();
+      const midY = height / 2;
+
+      ctx2d.clearRect(0, 0, width, height);
+
+      ctx2d.strokeStyle = 'rgba(125, 211, 188, 0.34)';
+      ctx2d.lineWidth = 1;
+      ctx2d.beginPath();
+      ctx2d.moveTo(14, midY);
+      ctx2d.lineTo(width - 14, midY);
+      ctx2d.stroke();
+
+      const step = 16;
+      for (let x = 18, idx = 0; x <= width - 18; x += step, idx += 1) {
+        const isMajor = idx % 5 === 0;
+        const tickHalf = isMajor ? 8 : 3.5;
+        ctx2d.strokeStyle = isMajor ? 'rgba(125, 211, 188, 0.56)' : 'rgba(125, 211, 188, 0.24)';
+        ctx2d.beginPath();
+        ctx2d.moveTo(x, midY - tickHalf);
+        ctx2d.lineTo(x, midY + tickHalf);
+        ctx2d.stroke();
+      }
+    };
+
+    const cancelWaveformAnimation = () => {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    };
+
+    const stopTimer = () => {
+      if (this.timerInterval !== null) {
+        clearInterval(this.timerInterval);
+        this.timerInterval = null;
+      }
+    };
+
+    const startTimer = () => {
+      stopTimer();
+      const startedAt = Date.now();
+      recTimer.textContent = '00:00';
+      this.timerInterval = setInterval(() => {
+        if (!root.isConnected || this.mountId !== currentMountId) {
+          stopTimer();
+          return;
+        }
+        const elapsedSec = Math.floor((Date.now() - startedAt) / 1000);
+        const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+        const secs = String(elapsedSec % 60).padStart(2, '0');
+        recTimer.textContent = `${mins}:${secs}`;
+      }, 250);
+    };
+
+    const triggerScanSweep = () => {
+      if (this.stream) return;
+      cancelWaveformAnimation();
+      if (prefersReducedMotion()) {
+        drawRestingBaseline();
+        return;
+      }
+      const durationMs = 500;
+      const startTime = performance.now();
+
+      const frame = (now) => {
+        if (!root.isConnected || this.mountId !== currentMountId || this.stream) {
+          this.rafId = null;
+          return;
+        }
+        const progress = Math.min(1, (now - startTime) / durationMs);
+        const { ctx2d, width, height } = prepareCanvas();
+        const midY = height / 2;
+        const scanX = 12 + progress * (width - 24);
+
+        ctx2d.clearRect(0, 0, width, height);
+
+        const trailWidth = Math.min(110, width * 0.24);
+        const grad = ctx2d.createLinearGradient(scanX - trailWidth, 0, scanX, 0);
+        grad.addColorStop(0, 'rgba(125, 211, 188, 0)');
+        grad.addColorStop(1, 'rgba(125, 211, 188, 0.26)');
+        ctx2d.fillStyle = grad;
+        ctx2d.fillRect(Math.max(14, scanX - trailWidth), 10, Math.min(trailWidth, scanX - 14), height - 20);
+
+        ctx2d.strokeStyle = 'rgba(125, 211, 188, 0.34)';
+        ctx2d.lineWidth = 1;
+        ctx2d.beginPath();
+        ctx2d.moveTo(14, midY);
+        ctx2d.lineTo(width - 14, midY);
+        ctx2d.stroke();
+
+        const step = 16;
+        for (let x = 18, idx = 0; x <= width - 18; x += step, idx += 1) {
+          const dist = Math.abs(x - scanX);
+          const nearBeam = Math.max(0, 1 - dist / 46);
+          const isMajor = idx % 5 === 0;
+          const tickHalf = (isMajor ? 8 : 3.5) + nearBeam * 16;
+          ctx2d.strokeStyle = nearBeam > 0.1
+            ? `rgba(125, 211, 188, ${(0.45 + nearBeam * 0.55).toFixed(2)})`
+            : (isMajor ? 'rgba(125, 211, 188, 0.52)' : 'rgba(125, 211, 188, 0.24)');
+          ctx2d.beginPath();
+          ctx2d.moveTo(x, midY - tickHalf);
+          ctx2d.lineTo(x, midY + tickHalf);
+          ctx2d.stroke();
+        }
+
+        ctx2d.strokeStyle = '#7dd3bc';
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath();
+        ctx2d.moveTo(scanX, 8);
+        ctx2d.lineTo(scanX, height - 8);
+        ctx2d.stroke();
+
+        if (progress < 1) {
+          this.rafId = requestAnimationFrame(frame);
+        } else {
+          this.rafId = null;
+          drawRestingBaseline();
+        }
+      };
+
+      this.rafId = requestAnimationFrame(frame);
+    };
+
+    const startLiveWaveform = (stream) => {
+      cancelWaveformAnimation();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      try {
+        const analyserCtx = new AudioCtx();
+        this.analyserCtx = analyserCtx;
+        const source = analyserCtx.createMediaStreamSource(stream);
+        const analyser = analyserCtx.createAnalyser();
+        analyser.fftSize = 128;
+        source.connect(analyser);
+
+        const freqData = new Uint8Array(analyser.frequencyBinCount);
+        const barCount = 32;
+        const smoothed = new Float32Array(barCount);
+
+        const renderFrame = () => {
+          if (!root.isConnected || this.mountId !== currentMountId || this.stream !== stream) {
+            this.rafId = null;
+            return;
+          }
+          analyser.getByteFrequencyData(freqData);
+          const { ctx2d, width, height } = prepareCanvas();
+          const midY = height / 2;
+          const usableWidth = width - 28;
+          const slotWidth = usableWidth / barCount;
+          const barWidth = Math.max(3, slotWidth * 0.56);
+
+          ctx2d.clearRect(0, 0, width, height);
+
+          ctx2d.strokeStyle = 'rgba(125, 211, 188, 0.22)';
+          ctx2d.lineWidth = 1;
+          ctx2d.beginPath();
+          ctx2d.moveTo(14, midY);
+          ctx2d.lineTo(width - 14, midY);
+          ctx2d.stroke();
+
+          const grad = ctx2d.createLinearGradient(0, 8, 0, height - 8);
+          grad.addColorStop(0, '#7dd3bc');
+          grad.addColorStop(0.5, '#145c4b');
+          grad.addColorStop(1, '#7dd3bc');
+          ctx2d.fillStyle = grad;
+
+          for (let i = 0; i < barCount; i += 1) {
+            const rawAmp = freqData[i] / 255;
+            smoothed[i] = smoothed[i] * 0.68 + rawAmp * 0.32;
+            const minHeight = 4;
+            const barHeight = Math.max(minHeight, smoothed[i] * (height - 16));
+            const x = 14 + i * slotWidth + (slotWidth - barWidth) / 2;
+            const y = midY - barHeight / 2;
+            const radius = Math.min(barWidth / 2, 4);
+
+            ctx2d.beginPath();
+            if (typeof ctx2d.roundRect === 'function') {
+              ctx2d.roundRect(x, y, barWidth, barHeight, radius);
+            } else {
+              ctx2d.rect(x, y, barWidth, barHeight);
+            }
+            ctx2d.fill();
+          }
+
+          this.rafId = requestAnimationFrame(renderFrame);
+        };
+
+        this.rafId = requestAnimationFrame(renderFrame);
+      } catch {
+        drawRestingBaseline();
+      }
+    };
+
+    const renderActionCards = (notesText, summaryText) => {
+      const { medications, followUps } = extractVisitActionItems(notesText, summaryText);
+      actionCardsWrap.innerHTML = '';
+
+      const header = document.createElement('div');
+      header.className = 'visit-cards-header';
+
+      const title = document.createElement('h3');
+      title.textContent = 'Interactive caregiver checklist';
+
+      const progressEl = document.createElement('span');
+      progressEl.className = 'visit-cards-progress';
+
+      header.appendChild(title);
+      header.appendChild(progressEl);
+      actionCardsWrap.appendChild(header);
+
+      const grid = document.createElement('div');
+      grid.className = 'visit-cards-grid';
+
+      const checkboxes = [];
+      const updateProgress = () => {
+        const done = checkboxes.filter((cb) => cb.checked).length;
+        progressEl.textContent = `${done} of ${checkboxes.length} completed`;
+      };
+
+      const buildGroup = (groupTitle, items) => {
+        const col = document.createElement('div');
+        col.className = 'visit-card-group';
+
+        const colHeading = document.createElement('div');
+        colHeading.className = 'visit-card-group-title';
+        colHeading.textContent = groupTitle;
+        col.appendChild(colHeading);
+
+        for (const itemText of items) {
+          const label = document.createElement('label');
+          label.className = 'visit-check-item';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.addEventListener('change', () => {
+            label.classList.toggle('is-checked', cb.checked);
+            updateProgress();
+          });
+
+          const textSpan = document.createElement('span');
+          textSpan.textContent = itemText;
+
+          label.appendChild(cb);
+          label.appendChild(textSpan);
+          col.appendChild(label);
+          checkboxes.push(cb);
+        }
+
+        return col;
+      };
+
+      grid.appendChild(buildGroup('Medication changes', medications));
+      grid.appendChild(buildGroup('Follow-up steps', followUps));
+      actionCardsWrap.appendChild(grid);
+
+      updateProgress();
+      actionCardsWrap.style.display = 'block';
+    };
+
+    const showOutput = (text, metaLabel, sourceNotes = '') => {
       outSection.style.display = 'block';
       out.textContent = text;
       outMeta.textContent = metaLabel;
       copyBtn.style.display = 'inline-block';
       printBtn.style.display = 'inline-block';
+      renderActionCards(sourceNotes, text);
+    };
+
+    drawRestingBaseline();
+    if (typeof ResizeObserver === 'function') {
+      this.resizeObserver = new ResizeObserver(() => {
+        if (!this.stream && this.rafId === null) {
+          drawRestingBaseline();
+        }
+      });
+      this.resizeObserver.observe(canvas);
+    }
+
+    sampleBtn.onclick = () => {
+      notesInput.value =
+        'Started Lisinopril 10 mg daily in the morning, stop ibuprofen, continue Metformin 500 mg twice daily with meals. Recheck BMP and blood pressure in 2 weeks, schedule eye exam in 3 months.';
+      notesInput.focus();
     };
 
     startBtn.onclick = async () => {
@@ -86,6 +537,10 @@ export const visitRecorderModule = {
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!root.isConnected || this.mountId !== currentMountId) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         const chunks = [];
         const recorder = new MediaRecorder(stream);
         this.stream = stream;
@@ -98,9 +553,14 @@ export const visitRecorderModule = {
         startBtn.disabled = true;
         stopBtn.disabled = false;
         recStatus.textContent = 'Recording locally at 16 kHz target...';
+        startTimer();
+        startLiveWaveform(stream);
       } catch (err) {
         recStatus.textContent = `Microphone error: ${err.message || 'Permission denied.'}`;
-        this.onUnmount();
+        this.cleanupMedia();
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        drawRestingBaseline();
       }
     };
 
@@ -108,22 +568,34 @@ export const visitRecorderModule = {
       const activeRecorder = this.recorder;
       const activeStream = this.stream;
       const activeChunks = this.chunks;
+      const activeAnalyserCtx = this.analyserCtx;
       if (!activeRecorder) return;
+
       stopBtn.disabled = true;
+      cancelWaveformAnimation();
+      stopTimer();
+      drawRestingBaseline();
+
       activeRecorder.onstop = async () => {
-        let audioCtx;
+        let decodeCtx;
         try {
           if (activeStream) {
             activeStream.getTracks().forEach((t) => t.stop());
             if (this.stream === activeStream) this.stream = null;
           }
           if (this.recorder === activeRecorder) this.recorder = null;
+          if (activeAnalyserCtx) {
+            try { await activeAnalyserCtx.close(); } catch {}
+            if (this.analyserCtx === activeAnalyserCtx) this.analyserCtx = null;
+          }
+
+          if (!root.isConnected || this.mountId !== currentMountId) return;
 
           recStatus.textContent = 'Resampling audio locally to 16 kHz...';
           const blob = new Blob(activeChunks);
           const buffer = await blob.arrayBuffer();
-          audioCtx = new AudioContext();
-          const decoded = await audioCtx.decodeAudioData(buffer);
+          decodeCtx = new AudioContext();
+          const decoded = await decodeCtx.decodeAudioData(buffer);
           const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * 16000)), 16000);
           const src = offline.createBufferSource();
           src.buffer = decoded;
@@ -131,7 +603,10 @@ export const visitRecorderModule = {
           src.start();
           const pcm16k = (await offline.startRendering()).getChannelData(0);
 
+          if (!root.isConnected || this.mountId !== currentMountId) return;
+
           outSection.style.display = 'block';
+          actionCardsWrap.style.display = 'none';
           out.textContent = 'Processing 16 kHz audio locally...';
           outMeta.textContent = 'Local audio summary';
 
@@ -146,26 +621,33 @@ export const visitRecorderModule = {
             tier0Fallback: fallbackPlan
           });
 
+          if (!root.isConnected || this.mountId !== currentMountId) return;
+
           if (res === 'LIMIT_REACHED') {
-            showOutput(fallbackPlan(), 'Daily free AI limit reached (showing offline Tier-0 summary)');
+            showOutput(fallbackPlan(), 'Daily free AI limit reached (showing offline Tier-0 summary)', pastedNotes);
             ctx.licensing.openCheckout('pro');
             return;
           }
 
-          showOutput(res, 'Local 16 kHz audio action plan');
+          showOutput(res, 'Local 16 kHz audio action plan', pastedNotes);
           await ctx.vault.save('visits', { notes: pastedNotes || '[16 kHz local audio]', summary: res });
           recStatus.textContent = 'Audio processed locally and mic released.';
         } catch (err) {
+          if (!root.isConnected || this.mountId !== currentMountId) return;
           outSection.style.display = 'block';
+          actionCardsWrap.style.display = 'none';
           out.textContent = `Could not process local audio: ${err.message || 'Unknown audio error.'}`;
           recStatus.textContent = 'Audio capture stopped.';
         } finally {
-          if (audioCtx) {
-            try { await audioCtx.close(); } catch {}
+          if (decodeCtx) {
+            try { await decodeCtx.close(); } catch {}
           }
-          if (!this.recorder) startBtn.disabled = false;
+          if (root.isConnected && this.mountId === currentMountId && !this.recorder) {
+            startBtn.disabled = false;
+          }
         }
       };
+
       activeRecorder.stop();
     };
 
@@ -173,6 +655,7 @@ export const visitRecorderModule = {
       const notes = notesInput.value.trim();
       if (!notes) {
         outSection.style.display = 'block';
+        actionCardsWrap.style.display = 'none';
         out.textContent = 'Paste your visit notes or discharge instructions above, then click Extract action plan.';
         outMeta.textContent = 'Notes required';
         copyBtn.style.display = 'none';
@@ -181,29 +664,35 @@ export const visitRecorderModule = {
         return;
       }
 
+      triggerScanSweep();
+
       const res = await ctx.inference.generate({
         systemPrompt: 'Extract in plain, non-diagnostic language with sentence-case headings and zero em-dashes: 1) Medication notes, 2) Follow-up schedule, 3) Clarifying questions to confirm with your care team, 4) Family caregiver update.',
         userPrompt: notes,
         tier0Fallback: () => buildVisitActionPlan(notes)
       });
 
+      if (!root.isConnected || this.mountId !== currentMountId) return;
+
       if (res === 'LIMIT_REACHED') {
-        showOutput(buildVisitActionPlan(notes), 'Daily free AI limit reached (showing offline Tier-0 summary)');
+        showOutput(buildVisitActionPlan(notes), 'Daily free AI limit reached (showing offline Tier-0 summary)', notes);
         ctx.licensing.openCheckout('pro');
         return;
       }
 
-      showOutput(res, 'Visit action plan (offline)');
+      showOutput(res, 'Visit action plan (offline)', notes);
       await ctx.vault.save('visits', { notes, summary: res });
     };
 
     copyBtn.onclick = async () => {
-      const payload = `${out.textContent}\n\nPrepared offline with Consumer Health Bench.`;
+      const payload = `${out.textContent}\n\nPrepared offline with Consumer Health Bench (consumer-health-bench.pages.dev).`;
       try {
         await navigator.clipboard.writeText(payload);
         const orig = copyBtn.textContent;
         copyBtn.textContent = 'Copied for family';
-        setTimeout(() => { copyBtn.textContent = orig; }, 1600);
+        setTimeout(() => {
+          if (copyBtn.isConnected) copyBtn.textContent = orig;
+        }, 1600);
       } catch {
         outMeta.textContent = 'Clipboard blocked by browser; use Print summary or select text manually.';
       }
@@ -212,7 +701,15 @@ export const visitRecorderModule = {
     printBtn.onclick = () => window.print();
   },
 
-  onUnmount() {
+  cleanupMedia() {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this.timerInterval !== null) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
     if (this.recorder && this.recorder.state !== 'inactive') {
       try { this.recorder.stop(); } catch {}
     }
@@ -221,11 +718,24 @@ export const visitRecorderModule = {
       this.stream.getTracks().forEach((t) => t.stop());
       this.stream = null;
     }
+    if (this.analyserCtx) {
+      try { this.analyserCtx.close().catch(() => {}); } catch {}
+      this.analyserCtx = null;
+    }
+  },
+
+  onUnmount() {
+    this.mountId += 1;
+    if (this.resizeObserver) {
+      try { this.resizeObserver.disconnect(); } catch {}
+      this.resizeObserver = null;
+    }
+    this.cleanupMedia();
   }
 };
 
 function splitVisitClauses(notes) {
-  return notes
+  return String(notes || '')
     .split(/(?:\r?\n|;\s*|(?<!\d)\.(?!\d)\s*|,\s+)/)
     .map((s) => s.trim().replace(/^[•\-*]\s*/, '').replace(/\.$/, ''))
     .filter(Boolean);
@@ -244,12 +754,51 @@ function uniqueItems(items) {
   return out;
 }
 
+function extractVisitActionItems(notesText, summaryText) {
+  const cleanNotes = String(notesText || '').replace(/\u2014/g, ', ').replace(/\s\u2013\s/g, ', ').trim();
+  const clauses = splitVisitClauses(cleanNotes);
+
+  const medRegex = /\b(mg|mcg|daily|twice|started|start|stop|stopped|continue|increase|increased|decrease|decreased|dose|dosage|tablet|capsule|refill|take|morning|evening|bedtime)\b/i;
+  const followUpRegex = /\b(weeks?|months?|days?|recheck|follow[- ]?up|labs?|bmp|cmp|a1c|cbc|panel|appointment|return|visit|imaging|ultrasound|retest|exam|schedule)\b/i;
+
+  let medications = uniqueItems(clauses.filter((c) => medRegex.test(c)));
+  let followUps = uniqueItems(clauses.filter((c) => followUpRegex.test(c)));
+
+  if ((!medications.length || !followUps.length) && summaryText) {
+    const summaryLines = String(summaryText).split(/\r?\n/).map((l) => l.trim());
+    let section = '';
+    const parsedMeds = [];
+    const parsedFollows = [];
+    for (const line of summaryLines) {
+      if (/^1\.\s*medication/i.test(line)) { section = 'med'; continue; }
+      if (/^2\.\s*follow/i.test(line)) { section = 'follow'; continue; }
+      if (/^[34]\./.test(line)) { section = ''; continue; }
+      if (line.startsWith('- ')) {
+        const entry = line.slice(2).trim();
+        if (section === 'med' && !/^no explicit medication/i.test(entry)) parsedMeds.push(entry);
+        if (section === 'follow' && !/^no explicit follow-up/i.test(entry)) parsedFollows.push(entry);
+      }
+    }
+    if (!medications.length && parsedMeds.length) medications = uniqueItems(parsedMeds);
+    if (!followUps.length && parsedFollows.length) followUps = uniqueItems(parsedFollows);
+  }
+
+  return {
+    medications: medications.length
+      ? medications
+      : ['Confirm current medication list and dosages with your clinic'],
+    followUps: followUps.length
+      ? followUps
+      : ['Confirm next follow-up appointment or lab check window']
+  };
+}
+
 function buildVisitActionPlan(rawNotes) {
   const cleanNotes = rawNotes.replace(/\u2014/g, ', ').replace(/\s\u2013\s/g, ', ').trim();
   const clauses = splitVisitClauses(cleanNotes);
 
-  const medRegex = /\b(mg|mcg|daily|twice|started|start|stop|stopped|increase|increased|decrease|decreased|dose|dosage|tablet|capsule|refill|take|morning|evening|bedtime)\b/i;
-  const followUpRegex = /\b(weeks?|months?|days?|recheck|follow[- ]?up|labs?|bmp|cmp|a1c|cbc|panel|appointment|return|visit|imaging|ultrasound|retest)\b/i;
+  const medRegex = /\b(mg|mcg|daily|twice|started|start|stop|stopped|continue|increase|increased|decrease|decreased|dose|dosage|tablet|capsule|refill|take|morning|evening|bedtime)\b/i;
+  const followUpRegex = /\b(weeks?|months?|days?|recheck|follow[- ]?up|labs?|bmp|cmp|a1c|cbc|panel|appointment|return|visit|imaging|ultrasound|retest|exam|schedule)\b/i;
 
   const medNotes = uniqueItems(clauses.filter((c) => medRegex.test(c)));
   const followUps = uniqueItems(clauses.filter((c) => followUpRegex.test(c)));
